@@ -28,6 +28,12 @@ A carga é controlada por uma preferência local e ocorre **uma única vez após
 
 > O exemplo é a **única exceção** à regra de importação pelo usuário. Bancos adicionais não são buscados, baixados ou instalados sem uma ação explícita. Para redistribuir questões reais, confirme os respectivos direitos autorais.
 
+## Catálogo de bancos disponíveis para download
+
+A pasta [**bancos-de-questoes/**](bancos-de-questoes/) contém **15 bancos JSON padronizados** enviados para o projeto (HRPP, SES-DF e SUS-BA, de diferentes anos). Eles ficam disponíveis para download individual e importação manual no aplicativo: **não são adicionados automaticamente ao APK**. O banco HRPP 2024 já incorporado anteriormente como **exemplo inicial** foi mantido intacto.
+
+O [índice dos bancos](bancos-de-questoes/README.md) informa quantidades, imagens, comentários, questões anuladas e eventuais duplicidades. A obtenção dos JSON pode exigir rede, mas o estudo e a importação de arquivos já armazenados no telefone funcionam offline.
+
 ## Como importar bancos de questões
 
 1. **Obtenha um banco JSON** de fonte que autorize seu uso, por exemplo baixando-o previamente no navegador. A obtenção do arquivo pode exigir Internet; **a utilização do aplicativo não exige**.
