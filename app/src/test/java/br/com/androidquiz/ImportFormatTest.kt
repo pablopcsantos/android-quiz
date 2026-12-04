@@ -29,6 +29,80 @@ class ImportFormatTest {
         }
     }
 
+    @Test fun commentsAreOptionalAndLegacySingularCommentIsAccepted() {
+        val plain = QuestionParser.parse("""[{"pergunta":"Pergunta","opcoes":["A","B"],"gabarito":"A"}]""").single()
+        assertTrue(plain.comments.isEmpty())
+        assertEquals("", plain.explanation)
+
+        val legacy = QuestionParser.parse(
+            """[{"pergunta":"P","opcoes":["A","B"],"gabarito":"B","comentario":"Comentário do professor"}]"""
+        ).single()
+        assertEquals("Comentário do professor", legacy.comments.single().text)
+        assertEquals(null, legacy.comments.single().author)
+    }
+
+    @Test fun attributedMultipleCommentsSurviveExportAndStorage() {
+        val input = """[{
+            "numero":1,
+            "pergunta":"Questão com comentários",
+            "temas":["Pediatria"],
+            "opcoes":["A","B","C"],
+            "gabarito":"Opção C",
+            "explicacao":"Justificativa do gabarito",
+            "comentarios":[
+                {"texto":"Interpretação do caso", "autor":"Professora A"},
+                {"text":"Outra perspectiva", "professor":"Professor B"},
+                "Observação sem autor"
+            ]
+        }]"""
+        val q = QuestionParser.parse(input).single()
+        assertEquals("Justificativa do gabarito", q.explanation)
+        assertEquals(3, q.comments.size)
+        assertEquals("Professora A", q.comments[0].author)
+        assertEquals("Professor B", q.comments[1].author)
+        assertEquals(null, q.comments[2].author)
+        assertEquals(q.comments, QuizQuestion.fromStoredJson(q.toJson()).comments)
+
+        val exported = QuestionParser.parse(BackupCodec.encodeQuestionsOnly(listOf(q))).single()
+        assertEquals(q.comments, exported.comments)
+        assertEquals(q.explanation, exported.explanation)
+
+        val backup = BackupCodec.encodeFullBackup(
+            BackupPayload(
+                version = 1, exportedAt = 0,
+                banks = listOf(
+                    BackupBankEntry(
+                        "Teste", 0, listOf(q), emptyList(), emptyList(), emptyList()
+                    )
+                )
+            )
+        )
+        val restored = BackupCodec.decodeFullBackup(backup).banks.single().questions.single()
+        assertEquals(q.comments, restored.comments)
+        assertEquals(q.explanation, restored.explanation)
+    }
+
+    @Test fun commentsAllowSingularAndPluralForms() {
+        val texts = listOf(
+            "\\"comentarios\\":\\"Observação\\",
+            "\\"comments\\":[\\"Nota um\\",\\"Nota dois\\"]",
+            "\\"comment\\":{\\"body\\":\\"Nota assinada\\",\\"author\\":\\"Dr. C\\"}"
+        )
+        val counts = listOf(1, 2, 1)
+        texts.forEachIndexed { index, field ->
+            val q = QuestionParser.parse(
+                """[{"pergunta":"P","opcoes":["A","B"],"gabarito":"A",$field}]"""
+            ).single()
+            assertEquals(counts[index], q.comments.size)
+        }
+    }
+
+    @Test fun malformedCommentsAreRejectedWithQuestionNumber() {
+        val invalid = """[{"pergunta":"P","opcoes":["A","B"],"gabarito":"A","comentarios":[{"autor":"Sem texto"}]}]"""
+        val error = assertThrows(BankFormatException::class.java) { QuestionParser.parse(invalid) }
+        assertTrue(error.message.orEmpty().contains("Questão 1"))
+    }
+
     @Test fun userImportSampleParsesCleanly() {
         val file = listOf(
             File("samples/exemplo-ficticio.json"),
