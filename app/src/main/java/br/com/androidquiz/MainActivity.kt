@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             PocketQuizTheme {
-                AndroidQuizApp()
+                PocketQuizApp()
             }
         }
     }
@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AndroidQuizApp(viewModel: QuizViewModel = viewModel()) {
+private fun PocketQuizApp(viewModel: QuizViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
