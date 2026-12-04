@@ -19,6 +19,11 @@ import br.com.pocketquiz.AppLanguage
 
 val LocalAppLanguage = compositionLocalOf { AppLanguage.PORTUGUESE }
 
+/** Localize accessibility labels and other Compose-generated messages. */
+@Composable
+fun uiString(value: String): String = UiTranslations.translate(value, LocalAppLanguage.current)
+
+
 /** UI-label Text. Only known interface strings are localized; arbitrary content remains intact. */
 @Composable
 fun Text(
