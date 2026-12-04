@@ -426,9 +426,11 @@ private fun PocketQuizApp(viewModel: QuizViewModel = viewModel()) {
 
                     AppScreen.BANK_DETAIL -> {
                         val candidates = remember(
+                            state.selectedBank?.id,
                             state.bankQuestions,
                             state.bankAnswers,
                             state.bankFavorites,
+                            state.reviewDueOrdinals,
                             state.selectedTopic,
                             state.questionFilter
                         ) {

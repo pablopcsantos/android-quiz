@@ -108,6 +108,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
 
     private var timerJob: Job? = null
     private var pendingAnswerSave: Job? = null
+    private var finishingSession = false
     private var bootstrapping = true
     private val refreshMutex = Mutex()
 
@@ -208,16 +209,21 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         }
         val warning = withContext(Dispatchers.IO) { store.catalogIntegrityWarning() }
         _uiState.update {
+            val refreshedSelected = if (it.selectedBank != null && snapshot.second.third?.id == it.selectedBank.id) {
+                snapshot.second.third
+            } else {
+                null
+            }
             it.copy(
                 banks = snapshot.first.first,
                 bankSummaries = snapshot.first.second,
                 specialtyStats = snapshot.first.third,
                 examHistory = snapshot.second.first,
                 allFavorites = snapshot.second.second,
-                selectedBank = snapshot.second.third ?: it.selectedBank,
-                bankQuestions = if (snapshot.second.third != null) snapshot.third.first else it.bankQuestions,
-                bankAnswers = if (snapshot.second.third != null) snapshot.third.second else it.bankAnswers,
-                bankFavorites = if (snapshot.second.third != null) snapshot.third.third else it.bankFavorites,
+                selectedBank = refreshedSelected ?: it.selectedBank,
+                bankQuestions = if (refreshedSelected != null) snapshot.third.first else it.bankQuestions,
+                bankAnswers = if (refreshedSelected != null) snapshot.third.second else it.bankAnswers,
+                bankFavorites = if (refreshedSelected != null) snapshot.third.third else it.bankFavorites,
                 dailyHistory = history.first.first,
                 weeklyHistory = history.first.second,
                 topicHistory = history.second,
@@ -340,7 +346,9 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         return state.bankQuestions.withIndex().filter { (index, q) ->
             // Annulled items remain in the bank but are not graded in sessions.
             if (q.annulled) return@filter false
-            val topicOk = state.selectedTopic == "Todos" || state.selectedTopic in q.subjects
+            val topicOk = state.selectedTopic == "Todos" ||
+                (state.selectedTopic == "Sem tema" && q.subjects.isEmpty()) ||
+                state.selectedTopic in q.subjects
             val filterOk = when (state.questionFilter) {
                 QuestionFilter.ALL -> true
                 QuestionFilter.UNANSWERED -> state.bankAnswers[index] == null
@@ -447,6 +455,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                     Triple(store.questions(bank.id), store.answers(bank.id), store.favorites(bank.id))
                 }
                 val matching = questions.withIndex().filter { (idx, q) ->
+                    if (q.annulled) return@filter false
                     val subjMatch = if (subject == "Sem tema") q.subjects.isEmpty() else subject in q.subjects
                     val wrongMatch = !onlyWrong || answers[idx]?.correct == false
                     subjMatch && wrongMatch
@@ -586,7 +595,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         val session = _uiState.value.activeSession ?: return
         val item = session.questions.getOrNull(session.position) ?: return
         val selected = session.draftSelections[item.ordinal] ?: return
-        if (item.ordinal in session.confirmedOrdinals) return
+        if (item.question.annulled || item.ordinal in session.confirmedOrdinals) return
         val isCorrect = selected == item.question.answer
         val answeredAt = System.currentTimeMillis()
         val elapsed = ((answeredAt - session.questionBeganAt) / 1000L).toInt().coerceIn(0, 36000)
@@ -622,76 +631,84 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun finishSession(timedOut: Boolean = false) {
+        if (finishingSession) return
         val session = _uiState.value.activeSession ?: return
+        finishingSession = true
         stopTimer()
         viewModelScope.launch {
-            val summary = withContext(NonCancellable + Dispatchers.IO) {
-                var correct = 0
-                var wrong = 0
-                var unanswered = 0
-                val sessionAnswersMap = mutableMapOf<Int, SavedAnswer>()
+            try {
+                pendingAnswerSave?.join()
+                val summary = withContext(NonCancellable + Dispatchers.IO) {
+                    var correct = 0
+                    var wrong = 0
+                    var unanswered = 0
+                    val sessionAnswersMap = mutableMapOf<Int, SavedAnswer>()
 
-                // Em estudo, rascunhos não confirmados não contam como respostas.
-                // No simulado, as escolhas são definitivas somente ao encerrar.
-                val finalizedSelections = session.draftSelections.filterKeys { ordinal ->
-                    session.mode == StudyMode.TIMED_EXAM || ordinal in session.confirmedOrdinals
-                }
-                session.questions.forEachIndexed { idx, sq ->
-                    val chosen = finalizedSelections[sq.ordinal]
-                    if (chosen != null) {
-                        val isCorrect = chosen == sq.question.answer
-                        if (isCorrect) correct++ else wrong++
-                        sessionAnswersMap[idx] = SavedAnswer(chosen, isCorrect)
-                        if (session.mode == StudyMode.TIMED_EXAM) {
-                            store.record(session.bankId, sq.ordinal, chosen, isCorrect,
-                                elapsedSeconds = session.selectionSeconds[sq.ordinal] ?: 0,
-                                mode = session.mode.name)
-                        }
-                    } else {
-                        unanswered++
+                    // Em estudo, rascunhos não confirmados não contam como respostas.
+                    // No simulado, as escolhas são definitivas somente ao encerrar.
+                    val finalizedSelections = session.draftSelections.filterKeys { ordinal ->
+                        session.mode == StudyMode.TIMED_EXAM || ordinal in session.confirmedOrdinals
                     }
-                }
+                    session.questions.forEachIndexed { idx, sq ->
+                        if (sq.question.annulled) return@forEachIndexed
+                        val chosen = finalizedSelections[sq.ordinal]
+                        if (chosen != null) {
+                            val isCorrect = chosen == sq.question.answer
+                            if (isCorrect) correct++ else wrong++
+                            sessionAnswersMap[idx] = SavedAnswer(chosen, isCorrect)
+                            if (session.mode == StudyMode.TIMED_EXAM) {
+                                store.record(session.bankId, sq.ordinal, chosen, isCorrect,
+                                    elapsedSeconds = session.selectionSeconds[sq.ordinal] ?: 0,
+                                    mode = session.mode.name)
+                            }
+                        } else {
+                            unanswered++
+                        }
+                    }
 
-                if (session.mode == StudyMode.TIMED_EXAM) {
-                    store.recordExamSession(
+                    if (session.mode == StudyMode.TIMED_EXAM) {
+                        store.recordExamSession(
+                            bankId = session.bankId,
+                            bankName = session.bankName,
+                            totalQuestions = session.questions.count { !it.question.annulled },
+                            answeredCount = correct + wrong,
+                            correctCount = correct,
+                            durationSeconds = session.durationSeconds,
+                            elapsedSeconds = session.elapsedSeconds
+                        )
+                    }
+
+                    val breakdown = QuizStatisticsCalculator.computeSpecialtyStats(
+                        listOf(session.questions.map { it.question } to sessionAnswersMap)
+                    )
+
+                    SessionSummaryState(
                         bankId = session.bankId,
                         bankName = session.bankName,
-                        totalQuestions = session.questions.size,
-                        answeredCount = correct + wrong,
+                        mode = session.mode,
+                        questions = session.questions,
+                        sessionSelections = finalizedSelections,
                         correctCount = correct,
+                        wrongCount = wrong,
+                        unansweredCount = unanswered,
+                        elapsedSeconds = session.elapsedSeconds,
                         durationSeconds = session.durationSeconds,
-                        elapsedSeconds = session.elapsedSeconds
+                        timedOut = timedOut,
+                        specialtyBreakdown = breakdown
                     )
                 }
 
-                val breakdown = QuizStatisticsCalculator.computeSpecialtyStats(
-                    listOf(session.questions.map { it.question } to sessionAnswersMap)
-                )
+                refreshAllData()
 
-                SessionSummaryState(
-                    bankId = session.bankId,
-                    bankName = session.bankName,
-                    mode = session.mode,
-                    questions = session.questions,
-                    sessionSelections = finalizedSelections,
-                    correctCount = correct,
-                    wrongCount = wrong,
-                    unansweredCount = unanswered,
-                    elapsedSeconds = session.elapsedSeconds,
-                    durationSeconds = session.durationSeconds,
-                    timedOut = timedOut,
-                    specialtyBreakdown = breakdown
-                )
-            }
-
-            refreshAllData()
-
-            _uiState.update {
-                it.copy(
-                    currentScreen = if (session.mode == StudyMode.REVIEW) AppScreen.BANK_DETAIL else AppScreen.SESSION_SUMMARY,
-                    activeSession = null,
-                    sessionSummary = if (session.mode == StudyMode.REVIEW) null else summary
-                )
+                _uiState.update {
+                    it.copy(
+                        currentScreen = if (session.mode == StudyMode.REVIEW) AppScreen.BANK_DETAIL else AppScreen.SESSION_SUMMARY,
+                        activeSession = null,
+                        sessionSummary = if (session.mode == StudyMode.REVIEW) null else summary
+                    )
+                }
+            } finally {
+                finishingSession = false
             }
         }
     }
@@ -735,7 +752,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun renameBank(bankId: Long, newName: String) {
-        val cleanName = newName.trim().take(200)
+        val cleanName = newName.filterNot(Char::isISOControl).trim().take(200)
         if (cleanName.isEmpty()) {
             _uiState.update {
                 it.copy(

@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.pocketquiz.ui.i18n.Text
+import br.com.pocketquiz.ui.i18n.uiString
 import br.com.pocketquiz.QuizUiState
 import br.com.pocketquiz.QuestionBank
 import br.com.pocketquiz.AppLanguage
@@ -278,12 +279,14 @@ fun SettingsScreen(
                         ) {
                             OutlinedButton(
                                 onClick = { onExportSingleBank(bank.id, bank.name, false) },
+                                enabled = !state.importing,
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text("Questões")
                             }
                             OutlinedButton(
                                 onClick = { onExportSingleBank(bank.id, bank.name, true) },
+                                enabled = !state.importing,
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text("Com histórico")
@@ -318,6 +321,7 @@ fun SettingsScreen(
     }
 
     if (showPasteJsonDialog) {
+        val defaultPastedBankName = uiString("Banco colado")
         AlertDialog(
             onDismissRequest = { showPasteJsonDialog = false },
             title = { Text("Colar banco ou backup JSON") },
@@ -362,7 +366,7 @@ fun SettingsScreen(
                             pasteJsonError = "Cole o JSON antes de importar."
                             return@TextButton
                         }
-                        val name = pasteBankName.trim().ifEmpty { "Banco colado" }
+                        val name = pasteBankName.trim().ifEmpty { defaultPastedBankName }
                         onImportPastedJson(
                             name,
                             trimmed,
@@ -375,6 +379,7 @@ fun SettingsScreen(
                             { err -> pasteJsonError = err }
                         )
                     },
+                    enabled = !state.importing,
                     modifier = Modifier.testTag("confirm_paste_json_button")
                 ) { Text("Importar") }
             },
@@ -430,6 +435,7 @@ fun SettingsScreen(
                             { err -> pasteBackupError = err }
                         )
                     },
+                    enabled = !state.importing,
                     modifier = Modifier.testTag("confirm_paste_backup_button")
                 ) { Text("Restaurar") }
             },

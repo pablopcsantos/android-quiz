@@ -27,4 +27,19 @@ class AppLocalizationTest {
         assertEquals(text, UiTranslations.translate(text, AppLanguage.SPANISH))
         assertEquals("Configurações", UiTranslations.translate("Configurações", AppLanguage.PORTUGUESE))
     }
+
+    @Test fun newlyAddedUiLabelsAndDynamicTemplatesTranslateCleanly() {
+        assertEquals("No topic", UiTranslations.translate("Sem tema", AppLanguage.ENGLISH))
+        assertEquals("Sin tema", UiTranslations.translate("Sem tema", AppLanguage.SPANISH))
+        assertEquals("Annulled question", UiTranslations.translate("Questão anulada", AppLanguage.ENGLISH))
+        assertEquals("Pregunta anulada", UiTranslations.translate("Questão anulada", AppLanguage.SPANISH))
+        assertEquals(
+            "4/5 correct · 02:10 · 04/12 10:00",
+            UiTranslations.translate("4/5 acertos · 02:10 · 04/12 10:00", AppLanguage.ENGLISH)
+        )
+        assertEquals(
+            "4/5 aciertos · 02:10 · 04/12 10:00",
+            UiTranslations.translate("4/5 acertos · 02:10 · 04/12 10:00", AppLanguage.SPANISH)
+        )
+    }
 }

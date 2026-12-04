@@ -56,7 +56,8 @@ fun BankDetailScreen(
     var topicDropdownExpanded by remember { mutableStateOf(false) }
 
     val topics = remember(state.bankQuestions) {
-        listOf("Todos") + state.bankQuestions.flatMap { it.subjects }.distinct().sorted()
+        listOf("Todos") + state.bankQuestions.flatMap { it.subjects }.distinct().sorted() +
+            if (state.bankQuestions.any { it.subjects.isEmpty() }) listOf("Sem tema") else emptyList()
     }
     val correctCount = remember(state.bankAnswers) { state.bankAnswers.values.count { it.correct } }
     val wrongCount = remember(state.bankAnswers) { state.bankAnswers.values.count { !it.correct } }
@@ -192,7 +193,7 @@ fun BankDetailScreen(
             onExpandedChange = { topicDropdownExpanded = it }
         ) {
             OutlinedTextField(
-                value = state.selectedTopic,
+                value = if (state.selectedTopic == "Todos" || state.selectedTopic == "Sem tema") uiString(state.selectedTopic) else state.selectedTopic,
                 onValueChange = {},
                 readOnly = true,
                 label = { Text("Assunto / Tema") },
@@ -208,7 +209,7 @@ fun BankDetailScreen(
             ) {
                 topics.forEach { topic ->
                     DropdownMenuItem(
-                        text = { Text(topic, translate = topic == "Todos") },
+                        text = { Text(topic, translate = topic == "Todos" || topic == "Sem tema") },
                         onClick = {
                             onTopicSelected(topic)
                             topicDropdownExpanded = false
@@ -334,11 +335,13 @@ fun BankDetailScreen(
                                 saved.correct -> Icons.Filled.CheckCircle
                                 else -> Icons.Filled.Cancel
                             },
-                            contentDescription = when {
-                                saved == null -> "Não respondida"
-                                saved.correct -> "Acerto"
-                                else -> "Erro"
-                            },
+                            contentDescription = uiString(
+                                when {
+                                    saved == null -> "Não respondida"
+                                    saved.correct -> "Acerto"
+                                    else -> "Erro"
+                                }
+                            ),
                             tint = statusColor,
                             modifier = Modifier.size(20.dp)
                         )

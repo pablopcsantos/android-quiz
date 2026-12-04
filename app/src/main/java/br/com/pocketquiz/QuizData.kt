@@ -53,8 +53,8 @@ data class QuizQuestion(
             options = obj.getJSONArray("opcoes").let { a -> (0 until a.length()).map(a::getString) },
             answer = obj.getInt("gabarito"),
             explanation = QuestionCommentCodec.read(obj),
-            images = obj.optJSONArray("imagens")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty(),
-            id = QuestionIdentity.fromImport(obj.optString("id"), obj.getString("pergunta"), obj.getJSONArray("opcoes").let { a -> (0 until a.length()).map(a::getString) }),
+            images = obj.optJSONArray("imagens")?.let { a -> (0 until a.length()).mapNotNull { idx -> if (a.isNull(idx)) null else a.optString(idx) } }.orEmpty(),
+            id = QuestionIdentity.fromImport(if (obj.isNull("id")) null else obj.optString("id"), obj.getString("pergunta"), obj.getJSONArray("opcoes").let { a -> (0 until a.length()).map(a::getString) }),
             annulled = obj.optBoolean("anulada", false)
         )
     }
@@ -200,7 +200,7 @@ object QuestionParser {
         }.orEmpty()
 
     private fun JSONArray.strings(): List<String> = (0 until length()).mapNotNull {
-        optString(it).trim().takeIf(String::isNotEmpty)
+        if (isNull(it)) null else optString(it).trim().takeIf(String::isNotEmpty)
     }
 
     private fun JSONObject.firstArray(vararg names: String): JSONArray? =
@@ -230,7 +230,7 @@ object QuestionParser {
             val prompt = obj.firstText("pergunta", "enunciado", "question", "text")
             // Não descartar alternativas vazias: isso deslocaria o índice do gabarito.
             val options = obj.firstArray("opcoes", "alternativas", "options")?.let { arr ->
-                (0 until arr.length()).map { index -> arr.optString(index).trim() }
+                (0 until arr.length()).map { index -> if (arr.isNull(index)) "" else arr.optString(index).trim() }
             } ?: throw BankFormatException("Questão ${i + 1}: sem alternativas")
             if (prompt.isEmpty() || options.size !in 2..10 || options.any { it.isEmpty() }) {
                 throw BankFormatException("Questão ${i + 1}: enunciado vazio, alternativas vazias ou quantidade fora de 2 a 10")
@@ -267,7 +267,7 @@ object QuestionParser {
                         throw BankFormatException("Questão ${i + 1}: ${e.message}")
                     },
                     images = images,
-                    id = QuestionIdentity.fromImport(obj.optString("id"), prompt, options),
+                    id = QuestionIdentity.fromImport(if (obj.isNull("id")) null else obj.optString("id"), prompt, options),
                     annulled = annulled
                 )
             )
@@ -287,6 +287,7 @@ object QuestionParser {
 
 object BackupCodec {
     private const val BACKUP_FORMAT = "pocketquiz_backup_v1"
+    private val SUPPORTED_BACKUP_FORMATS = setOf(BACKUP_FORMAT, "android_quiz_backup_v1")
 
     fun encodeFullBackup(payload: BackupPayload): String {
         val banksJson = JSONArray()
@@ -370,7 +371,7 @@ object BackupCodec {
             throw BankFormatException("Arquivo de backup JSON inválido: ${e.message}")
         }
         val format = root.optString("format")
-        if (format != BACKUP_FORMAT) {
+        if (format !in SUPPORTED_BACKUP_FORMATS) {
             throw BankFormatException("Formato de backup não reconhecido (esperado $BACKUP_FORMAT)")
         }
         val banksArray = root.optJSONArray("banks")
@@ -379,7 +380,8 @@ object BackupCodec {
         for (i in 0 until banksArray.length()) {
             val bankObj = banksArray.optJSONObject(i)
                 ?: throw BankFormatException("Banco ${i + 1} inválido no backup")
-            val name = bankObj.optString("name").trim().ifEmpty { "Banco restaurado ${i + 1}" }
+            val rawName = if (bankObj.isNull("name")) "" else bankObj.optString("name")
+            val name = rawName.filterNot(Char::isISOControl).trim().ifEmpty { "Banco restaurado ${i + 1}" }
             val createdAt = bankObj.optLong("createdAt", System.currentTimeMillis())
             val questionsJson = bankObj.optJSONArray("questions")
                 ?: throw BankFormatException("Banco '$name' sem questões")
@@ -427,10 +429,10 @@ object BackupCodec {
                 val a = attemptsArray.optJSONObject(j) ?: continue
                 val ordinal = a.optInt("ordinal", -1)
                 if (ordinal !in questions.indices) continue
-                val questionId = a.optString("questionId", questions[ordinal].id)
+                val questionId = if (a.isNull("questionId")) questions[ordinal].id else a.optString("questionId", questions[ordinal].id)
                 val selected = a.optInt("selected", -1)
                 if (questionId !in knownIds || selected !in questions[ordinal].options.indices) continue
-                val token = a.optString("token").takeIf { it.isNotBlank() } ?: continue
+                val token = (if (a.isNull("token")) "" else a.optString("token")).takeIf { it.isNotBlank() } ?: continue
                 attempts.add(BackupAttemptEntry(token, questionId, ordinal, selected,
                     a.optBoolean("correct", selected == questions[ordinal].answer),
                     a.optLong("answeredAt", 0L), a.optInt("elapsedSeconds", 0).coerceAtLeast(0),
@@ -442,7 +444,7 @@ object BackupCodec {
             val schedules = mutableListOf<ReviewSchedule>()
             for (j in 0 until schedulesArray.length()) {
                 val s = schedulesArray.optJSONObject(j) ?: continue
-                val questionId = s.optString("questionId")
+                val questionId = if (s.isNull("questionId")) "" else s.optString("questionId")
                 if (questionId !in knownIds) continue
                 schedules.add(ReviewSchedule(questionId,
                     s.optInt("repetitions", 0), s.optInt("intervalDays", 1),
@@ -474,7 +476,7 @@ object BackupCodec {
         val trimmed = input.trimStart('\uFEFF', ' ', '\n', '\t', '\r')
         if (!trimmed.startsWith("{")) return false
         return runCatching {
-            JSONObject(trimmed).optString("format") == BACKUP_FORMAT
+            JSONObject(trimmed).optString("format") in SUPPORTED_BACKUP_FORMATS
         }.getOrDefault(false)
     }
 
@@ -603,11 +605,12 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "pocketquiz.db", n
     }
 
     fun importBank(name: String, questions: List<QuizQuestion>): Long {
+        val cleanName = name.filterNot(Char::isISOControl).trim().ifEmpty { "Banco importado" }.take(200)
         val db = writableDatabase
         db.beginTransaction()
         val id = try {
             val values = ContentValues().apply {
-                put("name", name.take(200))
+                put("name", cleanName)
                 put("created_at", System.currentTimeMillis())
             }
             val id = db.insertOrThrow("banks", null, values)
@@ -718,6 +721,7 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "pocketquiz.db", n
             if (!cursor.moveToFirst()) throw IllegalArgumentException("Questão não encontrada; resposta não registrada")
             QuizQuestion.fromStoredJson(JSONObject(cursor.getString(0)))
         }
+        require(!question.annulled) { "Questão anulada não pode ser respondida" }
         require(selected in question.options.indices) { "Alternativa inválida" }
         val db = writableDatabase
         db.beginTransaction()
@@ -933,7 +937,7 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "pocketquiz.db", n
     }
 
     fun renameBank(id: Long, newName: String) {
-        val cleanName = newName.trim().take(200)
+        val cleanName = newName.filterNot(Char::isISOControl).trim().take(200)
         require(cleanName.isNotEmpty()) { "O título do banco não pode ficar vazio" }
         val db = writableDatabase
         db.beginTransaction()
@@ -941,11 +945,13 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "pocketquiz.db", n
             val bankValues = ContentValues().apply {
                 put("name", cleanName)
             }
-            db.update("banks", bankValues, "id=?", arrayOf(id.toString()))
+            val updated = db.update("banks", bankValues, "id=?", arrayOf(id.toString()))
+            require(updated > 0) { "Banco não encontrado" }
             val examValues = ContentValues().apply {
                 put("bank_name", cleanName)
             }
             db.update("exam_sessions", examValues, "bank_id=?", arrayOf(id.toString()))
+            recordBankEvent(db, id, "RENAME")
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()

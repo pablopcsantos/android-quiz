@@ -35,9 +35,8 @@ fun StatsScreen(
     modifier: Modifier = Modifier,
 ) {
     var bankMenuExpanded by remember { mutableStateOf(false) }
-    val selectedBankName = remember(state.statsBankFilterId, state.banks) {
-        state.banks.firstOrNull { it.id == state.statsBankFilterId }?.name ?: "Todos os bancos"
-    }
+    val selectedBankName = state.banks.firstOrNull { it.id == state.statsBankFilterId }?.name
+        ?: uiString("Todos os bancos")
 
     val totalQuestions = remember(state.specialtyStats, state.statsBankFilterId, state.banks) {
         if (state.statsBankFilterId != null) {
@@ -157,7 +156,7 @@ fun StatsScreen(
                         ) {
                             Text(
                                 stat.subject,
-                            translate = false,
+                                translate = stat.subject == "Sem tema",
                                 style = MaterialTheme.typography.titleSmall,
                                 modifier = Modifier.weight(1f),
                                 maxLines = 1,
@@ -225,7 +224,7 @@ fun StatsScreen(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(day.day, fontWeight = FontWeight.SemiBold)
+                        Text(day.day, translate = false, fontWeight = FontWeight.SemiBold)
                         Text("${day.attempts} respostas · ${day.correct} acertos · ${day.accuracyPercent}% · tempo médio ${day.averageSeconds}s")
                         LinearProgressIndicator(
                             progress = { day.accuracyPercent / 100f },
@@ -246,7 +245,7 @@ fun StatsScreen(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(week.week, fontWeight = FontWeight.SemiBold)
+                        Text(week.week, translate = false, fontWeight = FontWeight.SemiBold)
                         Text("${week.attempts} tentativas · ${week.correct} acertos · ${week.accuracyPercent}%")
                         LinearProgressIndicator(
                             progress = { week.accuracyPercent / 100f },
@@ -272,7 +271,7 @@ fun StatsScreen(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(topic.subject, fontWeight = FontWeight.SemiBold)
+                        Text(topic.subject, translate = topic.subject == "Sem tema", fontWeight = FontWeight.SemiBold)
                         Text("${topic.attempts} tentativas · ${topic.accuracyPercent}% acertos · ${topic.averageSeconds}s/questão")
                     }
                 }
@@ -396,16 +395,18 @@ fun FavoritesScreen(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            val statusLabel = item.answer?.let { uiString(if (it.correct) "Acerto" else "Erro") }
                             val meta = buildString {
                                 if (item.question.subjects.isNotEmpty()) append(item.question.subjects.joinToString(", "))
-                                if (item.answer != null) {
+                                if (statusLabel != null) {
                                     if (isNotEmpty()) append(" · ")
-                                    append(if (item.answer.correct) "Acerto" else "Erro")
+                                    append(statusLabel)
                                 }
                             }
                             if (meta.isNotEmpty()) {
                                 Text(
                                     meta,
+                                    translate = false,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,

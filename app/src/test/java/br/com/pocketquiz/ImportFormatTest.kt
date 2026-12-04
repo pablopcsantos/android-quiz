@@ -199,4 +199,39 @@ class ImportFormatTest {
         assertEquals(0, semTema.answeredCount)
         assertEquals(0, semTema.accuracyPercent)
     }
+
+    @Test fun nullOptionsRejectedAndNullIdDoesNotBecomeLiteralNull() {
+        assertThrows(BankFormatException::class.java) {
+            QuestionParser.parse("""[{"pergunta":"P","opcoes":[null,"B"],"gabarito":"B"}]""")
+        }
+        val parsed = QuestionParser.parse("""[{"id":null,"pergunta":"Pergunta única","opcoes":["A","B"],"gabarito":"A"}]""").single()
+        assertFalse(parsed.id == "null")
+        assertTrue(parsed.id.isNotBlank())
+    }
+
+    @Test fun legacyAndroidQuizBackupFormatRemainsAccepted() {
+        val legacyJson = """
+            {
+              "format": "android_quiz_backup_v1",
+              "version": 1,
+              "exportedAt": 1700000000000,
+              "banks": [
+                {
+                  "name": "Banco Antigo",
+                  "createdAt": 1699000000000,
+                  "questions": [
+                    {"numero":1,"temas":["Clínica"],"pergunta":"P?","opcoes":["A","B"],"gabarito":"Opção A","comentario":""}
+                  ],
+                  "answers": [{"ordinal":0,"selected":0,"correct":true}],
+                  "favorites": [0],
+                  "examSessions": []
+                }
+              ]
+            }
+        """.trimIndent()
+        assertTrue(BackupCodec.isBackupJson(legacyJson))
+        val decoded = BackupCodec.decodeFullBackup(legacyJson)
+        assertEquals("Banco Antigo", decoded.banks.single().name)
+        assertEquals(1, decoded.banks.single().answers.size)
+    }
 }

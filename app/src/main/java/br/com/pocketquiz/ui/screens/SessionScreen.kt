@@ -227,7 +227,7 @@ fun SessionScreen(
                     question.subjects.forEach { subject ->
                         SuggestionChip(
                             onClick = {},
-                            label = { Text(subject, style = MaterialTheme.typography.labelSmall) }
+                            label = { Text(subject, translate = false, style = MaterialTheme.typography.labelSmall) }
                         )
                     }
                 }
@@ -251,7 +251,7 @@ fun SessionScreen(
 
             question.options.forEachIndexed { index, option ->
                 val chosen = currentSelection == index
-                val isCorrectOption = index == question.answer
+                val isCorrectOption = !question.annulled && index == question.answer
                 val letter = ('A' + index).toString()
 
                 val containerColor = when {
@@ -266,7 +266,7 @@ fun SessionScreen(
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
                         .minimumInteractiveComponentSize()
-                        .clickable(enabled = !isRevealed) { onSelectOption(index) }
+                        .clickable(enabled = !isRevealed && !question.annulled) { onSelectOption(index) }
                         .testTag("option_card_$index"),
                     colors = CardDefaults.cardColors(containerColor = containerColor)
                 ) {
@@ -276,12 +276,13 @@ fun SessionScreen(
                     ) {
                         RadioButton(
                             selected = chosen,
-                            onClick = { if (!isRevealed) onSelectOption(index) },
-                            enabled = !isRevealed
+                            onClick = { if (!isRevealed && !question.annulled) onSelectOption(index) },
+                            enabled = !isRevealed && !question.annulled
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             "$letter) $option",
+                            translate = false,
                             style = MaterialTheme.typography.bodyLarge,
                             modifier = Modifier.weight(1f)
                         )
@@ -289,15 +290,17 @@ fun SessionScreen(
                 }
             }
 
-            AnimatedVisibility(visible = isRevealed) {
+            AnimatedVisibility(visible = isRevealed || question.annulled) {
                 Column(modifier = Modifier.padding(top = 14.dp)) {
-                    val userRight = currentSelection == question.answer
+                    val hasValidAnswer = !question.annulled && question.answer in question.options.indices
+                    val userRight = hasValidAnswer && currentSelection == question.answer
                     Card(
                         colors = CardDefaults.cardColors(
-                            containerColor = if (userRight)
-                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
-                            else
-                                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f)
+                            containerColor = when {
+                                !hasValidAnswer -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f)
+                                userRight -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+                                else -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f)
+                            }
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -307,18 +310,26 @@ fun SessionScreen(
                         ) {
                             Text(
                                 text = when {
+                                    !hasValidAnswer -> "Questão anulada"
                                     currentSelection < 0 -> "Questão não respondida"
                                     userRight -> "Resposta correta"
                                     else -> "Resposta incorreta"
                                 },
                                 fontWeight = FontWeight.Bold,
-                                color = if (userRight) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error
+                                color = when {
+                                    !hasValidAnswer -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    userRight -> MaterialTheme.colorScheme.secondary
+                                    else -> MaterialTheme.colorScheme.error
+                                }
                             )
-                            Text(
-                                "Gabarito: ${'A' + question.answer} — ${question.options[question.answer]}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
-                            )
+                            if (hasValidAnswer) {
+                                Text(
+                                    "Gabarito: ${'A' + question.answer} — ${question.options[question.answer]}",
+                                    translate = false,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                             if (question.explanation.isNotBlank()) {
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                                 Text(
@@ -410,10 +421,10 @@ fun SessionScreen(
                         }
                     }
 
-                    !isRevealed -> {
+                    !isRevealed && !question.annulled -> {
                         Button(
                             onClick = onConfirmAnswer,
-                            enabled = currentSelection >= 0,
+                            enabled = currentSelection >= 0 && !question.annulled,
                             modifier = Modifier
                                 .weight(1f)
                                 .minimumInteractiveComponentSize()
@@ -501,8 +512,8 @@ fun SessionScreen(
                                 val revealedItem = isReview || (!isExam && sq.ordinal in session.confirmedOrdinals)
                                 val bg = when {
                                     isCurrent -> MaterialTheme.colorScheme.primary
-                                    revealedItem && chosen == sq.question.answer -> MaterialTheme.colorScheme.secondaryContainer
-                                    revealedItem && chosen != sq.question.answer -> MaterialTheme.colorScheme.errorContainer
+                                    revealedItem && !sq.question.annulled && chosen == sq.question.answer -> MaterialTheme.colorScheme.secondaryContainer
+                                    revealedItem && !sq.question.annulled && chosen != sq.question.answer -> MaterialTheme.colorScheme.errorContainer
                                     chosen != null -> MaterialTheme.colorScheme.primaryContainer
                                     else -> MaterialTheme.colorScheme.surfaceVariant
                                 }
@@ -595,7 +606,7 @@ fun SessionScreen(
         )
     }
 
-    if (zoomedImage != null) {
+    zoomedImage?.let { img ->
         Dialog(
             onDismissRequest = { zoomedImage = null },
             properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -608,7 +619,7 @@ fun SessionScreen(
                     .padding(16.dp),
                 contentAlignment = Alignment.Center
             ) {
-                QuestionImage(source = zoomedImage!!, zoomed = true)
+                QuestionImage(source = img, zoomed = true)
                 IconButton(
                     onClick = { zoomedImage = null },
                     modifier = Modifier
@@ -661,6 +672,7 @@ fun SessionSummaryScreen(
                 )
                 Text(
                     summary.bankName,
+                    translate = false,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                 )
@@ -736,7 +748,7 @@ fun SessionSummaryScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(stat.subject, translate = false, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stat.subject, translate = stat.subject == "Sem tema", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 "${stat.correctCount}/${stat.totalCount} (${stat.accuracyPercent}%)",
                                 fontFamily = JetBrainsMono,

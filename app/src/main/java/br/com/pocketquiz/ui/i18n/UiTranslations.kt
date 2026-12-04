@@ -157,7 +157,10 @@ object UiTranslations {
         "Não foi possível carregar os bancos do armazenamento local. Não desinstale o aplicativo nem limpe seus dados. Abra novamente e procure um backup antes de qualquer reinstalação." to Pair("Could not load banks from local storage. Do not uninstall or clear app data. Reopen the app and check for a backup before reinstalling.", "No se pudieron cargar los bancos del almacenamiento local. No desinstales ni borres los datos. Abre de nuevo la aplicación y busca una copia antes de reinstalar."),
         "Nenhum banco foi encontrado." to Pair("No banks found.", "No se encontraron bancos."),
         "Nenhuma questão foi encontrada." to Pair("No questions found.", "No se encontraron preguntas."),
-        "Nenhum banco importado ainda." to Pair("No banks imported yet.", "Todavía no se han importado bancos.")
+        "Nenhum banco importado ainda." to Pair("No banks imported yet.", "Todavía no se han importado bancos."),
+        "Sem tema" to Pair("No topic", "Sin tema"),
+        "Questão anulada" to Pair("Annulled question", "Pregunta anulada"),
+        "Questão anulada não pode ser respondida" to Pair("Annulled question cannot be answered", "No se puede responder una pregunta anulada")
     )
 
     /**
@@ -203,7 +206,9 @@ object UiTranslations {
         Template(Regex("""^Nenhuma questão encontrada em (.+)\.$"""), "No questions found in $1.", "No se encontraron preguntas en $1."),
         Template(Regex("""^Erro ao ler arquivo: (.+)$"""), "Failed to read file: $1", "Error al leer el archivo: $1"),
         Template(Regex("""^Erro ao abrir backup: (.+)$"""), "Failed to open backup: $1", "Error al abrir la copia: $1"),
-        Template(Regex("""^Falha ao salvar: (.+)$"""), "Failed to save: $1", "Error al guardar: $1")
+        Template(Regex("""^Falha ao salvar: (.+)$"""), "Failed to save: $1", "Error al guardar: $1"),
+        Template(Regex("""^(\d+)/(\d+) acertos · (.+) · (.+)$"""), "$1/$2 correct · $3 · $4", "$1/$2 aciertos · $3 · $4"),
+        Template(Regex("""^O catálogo local contém (\d+) banco\(s\), mas havia (\d+) na última contagem registrada\..*$"""), "The local catalog contains $1 bank(s), but had $2 at the last recorded count. Pressing Back does not delete banks. Do not uninstall or clear app data. Check the installation and a JSON backup before continuing.", "El catálogo local contiene $1 banco(s), pero había $2 en el último recuento. Volver no elimina bancos. No desinstales ni borres los datos. Verifica la instalación y una copia JSON antes de continuar.")
     )
 
     fun translate(text: String, language: AppLanguage): String {
