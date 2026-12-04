@@ -36,6 +36,18 @@ A pasta [**bancos-de-questoes/**](bancos-de-questoes/) contém **15 bancos JSON 
 
 O [índice dos bancos](bancos-de-questoes/README.md) informa quantidades, imagens, comentários, questões anuladas e eventuais duplicidades. A obtenção dos JSON pode exigir rede, mas o estudo e a importação de arquivos já armazenados no telefone funcionam offline.
 
+## Histórico, revisão espaçada e segurança dos dados
+
+O aplicativo passou a registrar **cada tentativa de resposta** (data, alternativa, acerto, modo e tempo), sem substituir as tentativas anteriores. A aba **Estatísticas** apresenta evolução por dia e tempo médio por assunto. O filtro **Revisões de hoje** reúne questões cujo prazo de revisão chegou, com intervalos progressivos de 1, 3, 7, 14, 30, 60 e 120 dias após acertos; erros reiniciam o intervalo.
+
+As questões recebem um **identificador estável** derivado do enunciado e das alternativas, ou preservado de um campo `id` válido. Assim, reordenar questões não altera sua identidade. Questões com `"anulada": true` ou gabarito `"ANULADA"` são aceitas e preservadas no banco, mas **excluídas das sessões pontuadas**.
+
+O backup JSON completo passou a incluir tentativas e agendamentos de revisão. Ao restaurar, bancos com **mesmo título e conjunto de questões idêntico** podem ter o progresso mesclado, mesmo que a ordem seja diferente; bancos diferentes são importados separadamente. Os backups antigos continuam aceitos. A mesclagem **não é sincronização online**. Se um banco for renomeado ou tiver conteúdo alterado, a restauração poderá criar outro banco.
+
+**Proteção de dados:** pressionar Voltar não exclui bancos; a exclusão exige confirmação. O carregamento da biblioteca é sinalizado. **Não desinstale o app nem limpe seus dados para atualizar** antes de exportar um backup; APKs assinados com chaves diferentes não substituem uma instalação sem risco de perda de dados. Os testes de APK só terão assinatura estável entre execuções quando os segredos de assinatura forem configurados.
+
+Veja [Proteção de dados e atualização de APKs](docs/ASSINATURA-E-DADOS.md) e o [ROADMAP de melhorias médias](ROADMAP.md). Histórico detalhado e revisões futuras começam a ser registrados com esta versão; tentativas passadas não são reconstruídas artificialmente.
+
 ## Como importar bancos de questões
 
 1. **Obtenha um banco JSON** de fonte que autorize seu uso, por exemplo baixando-o previamente no navegador. A obtenção do arquivo pode exigir Internet; **a utilização do aplicativo não exige**.
