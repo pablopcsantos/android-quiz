@@ -4,11 +4,11 @@
 
 O botão **Voltar** do Android encerra uma sessão ou sai do aplicativo. Ele **não exclui bancos**. No código, a exclusão de um banco depende de uma ação explícita **Excluir** seguida do diálogo de confirmação. O SQLite é privado à instalação do app.
 
-O banco de dados é `android_quiz.db`, no armazenamento interno privado do Android. Os dados **não são apagados ao fechar normalmente** a atividade ou reiniciar o telefone.
+O banco de dados é `pocketquiz.db`, no armazenamento interno privado do Android. Os dados **não são apagados ao fechar normalmente** a atividade ou reiniciar o telefone.
 
 ## Nome PocketQuiz e compatibilidade da instalação
 
-PocketQuiz é o nome exibido ao usuário. Para evitar que a atualização pareça uma instalação nova com bancos ausentes, o `applicationId` continua `br.com.androidquiz`, e o arquivo SQLite continua `android_quiz.db`. A mudança de nome no launcher **não apaga** bancos. Os backups JSON antigos continuam reconhecíveis, mesmo que os novos arquivos exportados usem o prefixo `pocketquiz-backup-`.
+PocketQuiz é o nome público e o identificador técnico do aplicativo. Como ainda não há versão lançada ou instalações a migrar, o `applicationId` e namespace agora são `br.com.pocketquiz`, o banco local é `pocketquiz.db` e o identificador do backup é `pocketquiz_backup_v1`. A assinatura estável continuará importante para as **próximas versões de teste**, depois que os usuários começarem a instalar APKs.
 
 ## Risco real: desinstalar para atualizar o APK
 
@@ -64,7 +64,7 @@ A partir da versão com esta documentação, o workflow aceita **assinatura est�
 
 1. **Não desinstale, não limpe o armazenamento e não reinstale o APK.**
 2. Aguarde o carregamento completo e volte à aba **Bancos**. Feche e reabra o mesmo aplicativo instalado, sem instalar outra versão.
-3. Verifique em **Configurações do Android → Aplicativos** se foi aberto exatamente o mesmo aplicativo/perfil de usuário (identificador `br.com.androidquiz`).
+3. Verifique em **Configurações do Android → Aplicativos** se foi aberto exatamente o mesmo aplicativo/perfil de usuário (identificador `br.com.pocketquiz`).
 4. Se houver um backup JSON feito anteriormente, utilize **Configurações → Backup e exportação → Restaurar**. O app tentará mesclar o progresso dos bancos de mesmo conteúdo e título.
 5. Se o problema persistir, registre a versão do Android, origem/versão do APK, momento em que o desaparecimento ocorreu e, se possível, logs de `adb logcat` contendo **AndroidQuiz**, **SQLite** ou erros fatais. Sem esses dados não é possível afirmar a causa do episódio no dispositivo.
 
