@@ -440,18 +440,29 @@ object QuizStatisticsCalculator {
 }
 
 /** SQLite privado ao aplicativo; respostas, favoritos e simulados persistem após encerrar o processo. */
-class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db", null, 2) {
+class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db", null, 3) {
+    // Stored outside SQLite so an unexpectedly empty catalog can be diagnosed.
+    // This does not provide recovery if Android itself clears all app data.
+    private val integrityPrefs = context.applicationContext.getSharedPreferences("quiz_catalog_integrity", Context.MODE_PRIVATE)
+
+    private fun rememberCatalogSize() {
+        integrityPrefs.edit().putInt("last_known_bank_count", banks().size).apply()
+    }
+
+    fun unexpectedlyEmptyCatalog(): Boolean =
+        integrityPrefs.getInt("last_known_bank_count", 0) > 0 && banks().isEmpty()
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE banks(id INTEGER PRIMARY KEY, name TEXT NOT NULL, created_at INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE questions(bank_id INTEGER NOT NULL, ordinal INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(bank_id, ordinal), FOREIGN KEY(bank_id) REFERENCES banks(id))")
         db.execSQL("CREATE TABLE answers(bank_id INTEGER NOT NULL, ordinal INTEGER NOT NULL, selected INTEGER NOT NULL, correct INTEGER NOT NULL, PRIMARY KEY(bank_id, ordinal))")
         createVersion2Tables(db)
+        createVersion3Tables(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        if (oldVersion < 2) {
-            createVersion2Tables(db)
-        }
+        // Additive migrations only. Never DROP or delete a user's question banks.
+        if (oldVersion < 2) createVersion2Tables(db)
+        if (oldVersion < 3) createVersion3Tables(db)
     }
 
     private fun createVersion2Tables(db: SQLiteDatabase) {
@@ -459,10 +470,48 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
         db.execSQL("CREATE TABLE IF NOT EXISTS exam_sessions(id INTEGER PRIMARY KEY, bank_id INTEGER NOT NULL, bank_name TEXT NOT NULL, total_questions INTEGER NOT NULL, answered_count INTEGER NOT NULL, correct_count INTEGER NOT NULL, duration_seconds INTEGER NOT NULL, elapsed_seconds INTEGER NOT NULL, completed_at INTEGER NOT NULL)")
     }
 
+    private fun createVersion3Tables(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS answer_attempts(
+            token TEXT PRIMARY KEY,
+            bank_id INTEGER NOT NULL,
+            question_id TEXT NOT NULL,
+            ordinal INTEGER NOT NULL,
+            selected INTEGER NOT NULL,
+            correct INTEGER NOT NULL,
+            answered_at INTEGER NOT NULL,
+            elapsed_seconds INTEGER NOT NULL DEFAULT 0,
+            mode TEXT NOT NULL DEFAULT 'STUDY'
+        )""")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_attempts_bank_date ON answer_attempts(bank_id, answered_at)")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS review_schedules(
+            bank_id INTEGER NOT NULL,
+            question_id TEXT NOT NULL,
+            repetitions INTEGER NOT NULL,
+            interval_days INTEGER NOT NULL,
+            due_at INTEGER NOT NULL,
+            last_answered_at INTEGER NOT NULL,
+            PRIMARY KEY(bank_id, question_id)
+        )""")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS bank_events(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            bank_id INTEGER NOT NULL,
+            event_type TEXT NOT NULL,
+            recorded_at INTEGER NOT NULL
+        )""")
+    }
+
+    private fun recordBankEvent(db: SQLiteDatabase, bankId: Long, eventType: String) {
+        db.insertOrThrow("bank_events", null, ContentValues().apply {
+            put("bank_id", bankId)
+            put("event_type", eventType)
+            put("recorded_at", System.currentTimeMillis())
+        })
+    }
+
     fun importBank(name: String, questions: List<QuizQuestion>): Long {
         val db = writableDatabase
         db.beginTransaction()
-        return try {
+        val id = try {
             val values = ContentValues().apply {
                 put("name", name.take(200))
                 put("created_at", System.currentTimeMillis())
@@ -476,9 +525,12 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
                 }
                 db.insertOrThrow("questions", null, row)
             }
+            recordBankEvent(db, id, "IMPORT")
             db.setTransactionSuccessful()
             id
         } finally { db.endTransaction() }
+        rememberCatalogSize()
+        return id
     }
 
     fun banks(): List<QuestionBank> {
@@ -705,15 +757,22 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
     }
 
     fun removeBank(id: Long) {
-        writableDatabase.beginTransaction()
+        val db = writableDatabase
+        db.beginTransaction()
         try {
-            writableDatabase.delete("exam_sessions", "bank_id=?", arrayOf(id.toString()))
-            writableDatabase.delete("favorites", "bank_id=?", arrayOf(id.toString()))
-            writableDatabase.delete("answers", "bank_id=?", arrayOf(id.toString()))
-            writableDatabase.delete("questions", "bank_id=?", arrayOf(id.toString()))
-            writableDatabase.delete("banks", "id=?", arrayOf(id.toString()))
-            writableDatabase.setTransactionSuccessful()
-        } finally { writableDatabase.endTransaction() }
+            // Only reachable from an explicitly confirmed delete action in the UI.
+            val removed = db.delete("banks", "id=?", arrayOf(id.toString()))
+            if (removed != 1) throw IllegalArgumentException("Banco não encontrado; exclusão cancelada")
+            recordBankEvent(db, id, "USER_CONFIRMED_DELETE")
+            db.delete("exam_sessions", "bank_id=?", arrayOf(id.toString()))
+            db.delete("favorites", "bank_id=?", arrayOf(id.toString()))
+            db.delete("answers", "bank_id=?", arrayOf(id.toString()))
+            db.delete("answer_attempts", "bank_id=?", arrayOf(id.toString()))
+            db.delete("review_schedules", "bank_id=?", arrayOf(id.toString()))
+            db.delete("questions", "bank_id=?", arrayOf(id.toString()))
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        rememberCatalogSize()
     }
 
     fun exportFullBackupJson(): String {
