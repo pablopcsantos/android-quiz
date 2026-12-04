@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 enum class HomeTab { BANKS, STATS, FAVORITES, SETTINGS }
 
@@ -101,6 +103,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
 
     private var timerJob: Job? = null
     private var bootstrapping = true
+    private val refreshMutex = Mutex()
 
     init {
         viewModelScope.launch {
@@ -162,7 +165,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private suspend fun refreshAllData() {
+    private suspend fun refreshAllData() = refreshMutex.withLock {
         val statsFilter = _uiState.value.statsBankFilterId
         val selectedId = _uiState.value.selectedBank?.id
         val snapshot = withContext(Dispatchers.IO) {
