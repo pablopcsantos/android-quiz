@@ -89,7 +89,7 @@ En **modo Estudio**, el comentario solo se muestra **después de confirmar la re
 
 ## Estudio, simulacros y seguimiento
 
-Abre un banco, selecciona tema y filtro, mezcla el orden si lo deseas y comienza a estudiar o realizar un simulacro cronometrado. En el estudio, la respuesta correcta y el comentario opcional aparecen tras confirmar. En el simulacro, la corrección queda disponible durante la revisión posterior a la entrega. El progreso, las estadísticas y las favoritas se almacenan en la **base de datos SQLite privada** de la aplicación.
+Abre un banco, selecciona tema y filtro, mezcla el orden si lo deseas y comienza a estudiar o realizar un simulacro cronometrado. **Comenzar estudio** retoma automáticamente la siguiente pregunta sin responder después de la última respuesta guardada, volviendo al inicio si quedan preguntas anteriores pendientes. Cuando todas las preguntas disponibles en la selección están respondidas, el estudio vuelve a empezar por la primera. Se respetan los filtros; en orden aleatorio se prioriza una pregunta pendiente. Los simulacros cronometrados siempre empiezan desde el principio. En el estudio, la respuesta correcta y el comentario opcional aparecen tras confirmar. En el simulacro, la corrección queda disponible durante la revisión posterior a la entrega. El progreso, las estadísticas y las favoritas se almacenan en la **base de datos SQLite privada** de la aplicación.
 
 ## Copias de seguridad y transferencia
 
