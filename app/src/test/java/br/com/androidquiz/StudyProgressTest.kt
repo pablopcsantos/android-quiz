@@ -93,6 +93,41 @@ class StudyProgressTest {
         assertTrue(restored.banks.all { it.questions.single().explanation == "Comentário" })
     }
 
+    @Test fun studyResumesAtNextUnansweredAfterLastAttempt() {
+        val candidates = (0..9).toList()
+        assertEquals(3, StudyResume.nextPosition(candidates, setOf(0, 1, 2), lastAnsweredOrdinal = 2))
+        assertEquals(7, StudyResume.nextPosition(candidates, setOf(0, 1, 2, 3, 4, 5, 6), lastAnsweredOrdinal = 6))
+    }
+
+    @Test fun completedStudyStartsAtBeginningAgain() {
+        val candidates = (0..4).toList()
+        assertEquals(0, StudyResume.nextPosition(candidates, candidates.toSet(), lastAnsweredOrdinal = 4))
+        assertEquals(0, StudyResume.nextPosition(candidates, emptySet()))
+        assertEquals(0, StudyResume.nextPosition(emptyList(), emptySet()))
+    }
+
+    @Test fun studySkipsPreviouslyAnsweredItemsAndWrapsAround() {
+        val candidates = (0..5).toList()
+        assertEquals(1, StudyResume.nextPosition(candidates, setOf(0, 2, 3, 4, 5), lastAnsweredOrdinal = 5))
+        assertEquals(4, StudyResume.nextPosition(candidates, setOf(0, 2, 3, 5), lastAnsweredOrdinal = 3))
+        assertEquals(0, StudyResume.nextPosition(candidates, setOf(1, 2, 3, 4, 5), lastAnsweredOrdinal = 5))
+    }
+
+    @Test fun mostRecentAttemptTakesPrecedenceOverHighestOrdinal() {
+        val candidates = (0..8).toList()
+        // Question 7 was answered earlier, followed by question 3.
+        assertEquals(4, StudyResume.nextPosition(candidates, setOf(0, 1, 2, 3, 7), lastAnsweredOrdinal = 3))
+        // Legacy installs without attempt timestamps use highest answered ordinal.
+        assertEquals(0, StudyResume.nextPosition(candidates, setOf(1, 2, 3, 4, 5, 6, 7, 8)))
+    }
+
+    @Test fun studyRespectsFilteredCandidatesAndShuffledOrder() {
+        val topicOnly = listOf(1, 3, 5, 7)
+        assertEquals(2, StudyResume.nextPosition(topicOnly, setOf(1, 3), lastAnsweredOrdinal = 4))
+        assertEquals(0, StudyResume.nextPosition(topicOnly, setOf(1, 3, 5, 7), lastAnsweredOrdinal = 7))
+        assertEquals(2, StudyResume.nextPosition(listOf(7, 1, 5, 3), setOf(7, 1), lastAnsweredOrdinal = 7, shuffled = true))
+    }
+
     @Test fun annulledQuestionsCanBeImportedAndExportedWithoutInventedAnswer() {
         val q = QuestionParser.parse(
             """[{"numero":2,"pergunta":"Anulada","opcoes":["A","B"],"gabarito":"ANULADA","comentario":"Questão cancelada"}]"""
