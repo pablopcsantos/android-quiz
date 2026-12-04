@@ -1,8 +1,8 @@
-# Android Quiz — preguntas de residencia médica sin conexión
+# PocketQuiz — estudio con preguntas sin conexión
 
 *Otros idiomas: [Português](README.md) · [English](README-en.md)*
 
-**Android Quiz** es una aplicación nativa para Android destinada a practicar preguntas de selección múltiple de exámenes de residencia médica. Está desarrollada con **Kotlin, Jetpack Compose y SQLite**, y funciona **sin conexión a Internet**.
+**PocketQuiz** es una aplicación nativa para Android destinada a estudiar y practicar preguntas de opción múltiple de distintas materias, exámenes y áreas del conocimiento. Está desarrollada con **Kotlin, Jetpack Compose y SQLite**, y funciona **sin conexión a Internet**.
 
 > **Principio de funcionamiento:** estudiar no requiere cuenta, inicio de sesión, servidor, sincronización ni acceso a Internet. El APK incluye **un banco de demostración HRPP 2024**, que se importa en la primera apertura si la biblioteca está vacía. **Los demás bancos son proporcionados e importados por el usuario** desde archivos locales. La aplicación no busca ni descarga bancos automáticamente.
 
@@ -12,10 +12,10 @@
 | --- | --- |
 | Bancos | Importar archivos JSON locales o pegar JSON; enumerar y eliminar bancos |
 | Preguntas | Enunciados, 2–10 alternativas, respuesta correcta, **un comentario opcional** e imágenes Base64 |
-| Organización | Filtros por tema/especialidad, preguntas sin responder, incorrectas y favoritas |
+| Organización | Filtros por tema/asunto, preguntas sin responder, incorrectas y favoritas |
 | Estudio | Seleccionar y confirmar respuestas, navegar, mezclar y repasar preguntas |
 | Simulacros | Sesiones cronometradas y resúmenes de respuestas correctas, incorrectas y pendientes |
-| Estadísticas | Rendimiento por especialidad y banco; historial de simulacros |
+| Estadísticas | Rendimiento por tema y banco; historial de simulacros |
 | Favoritas | Marcar preguntas para revisarlas |
 | Datos locales | Preguntas, respuestas, favoritas y sesiones guardadas en SQLite |
 | Copias de seguridad | Exportar bancos individuales o copias completas en JSON y restaurarlas |
@@ -135,7 +135,7 @@ La firma de depuración utiliza el mecanismo estándar de Android; no se debe su
 - **Contenido:** el ejemplo HRPP 2024 está incluido y se carga una vez al iniciar con la biblioteca vacía; los demás bancos se importan manualmente. La redistribución de materiales de examen requiere revisar los derechos correspondientes.
 - **Procedencia:** implementación independiente inspirada en ideas generales de aplicaciones de preguntas; no se incorporó código de implementación del Nazo con licencia GPL-3.0.
 
-La aplicación **no verifica automáticamente** la exactitud médica de los contenidos ni la autenticidad y derechos de los bancos externos.
+La aplicación **no verifica automáticamente** la exactitud de las preguntas y respuestas ni la autenticidad y derechos de los bancos externos.
 
 ## Estado del proyecto
 
@@ -143,7 +143,7 @@ La aplicación **no verifica automáticamente** la exactitud médica de los cont
 
 ## 👤 Autoría y desarrollo
 
-**Android Quiz** es una aplicación nativa para Android desarrollada de forma independiente por **Pablo Phillipe Cândido dos Santos**, destinada al estudio offline de preguntas objetivas de exámenes de residencia médica. Permite importar bancos JSON propios, realizar simulacros y consultar el progreso local.
+**PocketQuiz** es una aplicación nativa para Android desarrollada de forma independiente por **Pablo Phillipe Cândido dos Santos**, destinada al estudio sin conexión mediante preguntas de distintas áreas del conocimiento. Permite importar bancos JSON propios, realizar simulacros y consultar el progreso local.
 
 Se utilizaron herramientas de inteligencia artificial generativa **como apoyo al desarrollo**. La **concepción, implementación, integración y verificación** del proyecto siguen siendo responsabilidad del autor; dichas herramientas no son autoras del software.
 
