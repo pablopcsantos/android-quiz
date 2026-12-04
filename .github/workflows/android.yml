@@ -10,6 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      ANDROID_STABLE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_STABLE_KEYSTORE_PASSWORD }}
+      ANDROID_STABLE_KEY_ALIAS: ${{ secrets.ANDROID_STABLE_KEY_ALIAS }}
+      ANDROID_STABLE_KEY_PASSWORD: ${{ secrets.ANDROID_STABLE_KEY_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,6 +31,18 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
+      - name: Configure stable signing for upgradeable test APKs (optional)
+        env:
+          ANDROID_STABLE_KEYSTORE_BASE64: ${{ secrets.ANDROID_STABLE_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          if [ -n "$ANDROID_STABLE_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_STABLE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/android-quiz-test.jks"
+            chmod 600 "$RUNNER_TEMP/android-quiz-test.jks"
+            echo "ANDROID_STABLE_KEYSTORE_PATH=$RUNNER_TEMP/android-quiz-test.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning title=Assinatura de teste temporária::Sem a chave estável, diferentes APKs de debug podem exigir desinstalação e causar perda de dados. Veja docs/ASSINATURA-E-DADOS.md"
+          fi
       - name: Unit tests
         run: gradle --no-daemon :app:testDebugUnitTest
       - name: Assemble debug
