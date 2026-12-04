@@ -8,6 +8,16 @@ import org.junit.Test
 import java.io.File
 
 class ImportFormatTest {
+    @Test fun localImportedBankUsesOriginalFilenameAsTitle() {
+        assertEquals("ses-df-2024-r1.json", ImportedBankName.fromFile("ses-df-2024-r1.json", "opaque-id"))
+        assertEquals("UEPA Neurologia.json", ImportedBankName.fromFile("UEPA Neurologia.json"))
+        assertEquals("prova 2026.json", ImportedBankName.fromFile(null, "document:prova 2026.json"))
+        assertEquals("Banco importado", ImportedBankName.fromFile(null, null))
+        assertEquals("Banco importado", ImportedBankName.fromFile(" ", ""))
+        assertEquals("banco.json", ImportedBankName.fromFile("folder/banco.json"))
+        assertEquals("abc.json", ImportedBankName.fromFile("abc.json\u0000"))
+    }
+
     @Test fun legacyHrppFormat() {
         val q = QuestionParser.parse("""[{"numero":1,"temas":["Neurologia"],"tipo":"objetiva","pergunta":"Pergunta","opcoes":["A","B","C"],"gabarito":"Opção C"}]""")
         assertEquals(1, q.size)
