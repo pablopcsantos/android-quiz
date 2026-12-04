@@ -21,6 +21,45 @@ object QuestionIdentity {
             ?: forContent(prompt, options)
 }
 
+/**
+ * Finds the next unanswered item in the active study selection.
+ *
+ * Position is based on the original question ordinals, while the answered set is
+ * read from SQLite. The last confirmed attempt takes precedence when available;
+ * older installations fall back to the highest answered ordinal.
+ * When every candidate has been answered, study starts at position zero again.
+ */
+object StudyResume {
+    fun nextPosition(
+        candidateOrdinals: List<Int>,
+        answeredOrdinals: Set<Int>,
+        lastAnsweredOrdinal: Int? = null,
+        shuffled: Boolean = false,
+    ): Int {
+        if (candidateOrdinals.isEmpty()) return 0
+        if (candidateOrdinals.all { it in answeredOrdinals }) return 0
+        // A new randomized order has no stable successor from a previous session.
+        // Prefer an unanswered question rather than repeating an already answered one.
+        if (shuffled) return candidateOrdinals.indexOfFirst { it !in answeredOrdinals }.coerceAtLeast(0)
+
+        val last = lastAnsweredOrdinal ?: answeredOrdinals.maxOrNull()
+        if (last != null) {
+            val lastPosition = candidateOrdinals.indexOf(last)
+            if (lastPosition >= 0) {
+                for (offset in 1..candidateOrdinals.size) {
+                    val position = (lastPosition + offset) % candidateOrdinals.size
+                    if (candidateOrdinals[position] !in answeredOrdinals) return position
+                }
+            } else {
+                // Last answered item can be outside the current topic/filter selection.
+                val following = candidateOrdinals.indexOfFirst { it > last && it !in answeredOrdinals }
+                if (following >= 0) return following
+            }
+        }
+        return candidateOrdinals.indexOfFirst { it !in answeredOrdinals }.coerceAtLeast(0)
+    }
+}
+
 data class AnswerAttempt(
     val token: String,
     val bankId: Long,
