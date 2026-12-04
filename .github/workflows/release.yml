@@ -66,7 +66,12 @@ jobs:
           name: unsigned-input
           path: input
       - name: Install Android build tools
-        run: sdkmanager 'build-tools;36.0.0'
+        run: |
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" || ! -x "$tools/aapt" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
+          fi
+          test -x "$tools/apksigner" && test -x "$tools/aapt"
       - name: Sign and verify distribution APK
         env:
           KEYSTORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
