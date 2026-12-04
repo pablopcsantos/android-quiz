@@ -66,6 +66,7 @@ import br.com.pocketquiz.ui.screens.SettingsScreen
 import br.com.pocketquiz.ui.screens.StatsScreen
 import br.com.pocketquiz.ui.theme.PocketQuizTheme
 import br.com.pocketquiz.ui.i18n.Text
+import br.com.pocketquiz.ui.i18n.uiString
 import br.com.pocketquiz.ui.i18n.LocalAppLanguage
 import br.com.pocketquiz.ui.i18n.UiTranslations
 import kotlinx.coroutines.Dispatchers
@@ -258,7 +259,7 @@ private fun PocketQuizApp(viewModel: QuizViewModel = viewModel()) {
                         ) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Voltar"
+                                contentDescription = uiString("Voltar")
                             )
                         }
                     }
