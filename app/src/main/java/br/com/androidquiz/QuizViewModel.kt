@@ -200,12 +200,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                 due
             )
         }
-        val warning = withContext(Dispatchers.IO) {
-            if (store.unexpectedlyEmptyCatalog()) {
-                "Atenção: o catálogo local está vazio, mas havia bancos nesta instalação. O botão Voltar não exclui bancos. " +
-                    "Não limpe os dados do app; verifique se o APK instalado é o mesmo e restaure um backup JSON, se disponível."
-            } else null
-        }
+        val warning = withContext(Dispatchers.IO) { store.catalogIntegrityWarning() }
         _uiState.update {
             it.copy(
                 banks = snapshot.first.first,
