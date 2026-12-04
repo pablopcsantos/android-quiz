@@ -103,6 +103,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<QuizUiState> = _uiState.asStateFlow()
 
     private var timerJob: Job? = null
+    private var pendingAnswerSave: Job? = null
     private var bootstrapping = true
     private val refreshMutex = Mutex()
 
@@ -346,6 +347,9 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         val requested = _uiState.value
         val bank = requested.selectedBank ?: return
         viewModelScope.launch {
+            // A very recent confirmation may still be finishing its SQLite transaction.
+            // Never resume from an older snapshot while that save is pending.
+            pendingAnswerSave?.join()
             // Re-read SQLite just before starting. A recent answer may have been saved
             // after the user left the previous session, so UI state alone is not enough.
             val (savedAnswers, lastAnswered) = try {
@@ -587,7 +591,10 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                 activeSession = cur.copy(confirmedOrdinals = cur.confirmedOrdinals + item.ordinal)
             )
         }
-        viewModelScope.launch {
+        val earlierSave = pendingAnswerSave
+        pendingAnswerSave = viewModelScope.launch {
+            // Keep rapid consecutive confirmations serialized before another study begins.
+            earlierSave?.join()
             withContext(NonCancellable + Dispatchers.IO) {
                 // Exit/back must not cancel an already confirmed SQLite write.
                 store.record(session.bankId, item.ordinal, selected, isCorrect,
