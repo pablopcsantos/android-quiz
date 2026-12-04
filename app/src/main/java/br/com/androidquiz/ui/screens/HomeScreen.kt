@@ -76,7 +76,7 @@ fun BanksHomeContent(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    "Estudo offline de residência",
+                                    "Estudo por questões, sem Internet",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
