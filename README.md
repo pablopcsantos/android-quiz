@@ -2,14 +2,14 @@
 
 Aplicativo **Android nativo** para estudar questões objetivas de provas de residência médica. Desenvolvido em **Kotlin, Jetpack Compose e SQLite**, com prioridade para **funcionar sem conexão com a Internet**.
 
-> **Princípio do projeto:** o aplicativo **não precisa de conta, servidor, login, sincronização ou Internet** para estudar. **Os bancos de questões são fornecidos e importados pelo usuário**, a partir de arquivos locais. O aplicativo **não baixa bancos automaticamente** nem inclui bancos prontos no APK.
+> **Princípio do projeto:** o aplicativo **não precisa de conta, servidor, login, sincronização ou Internet** para estudar. O APK inclui **um banco de exemplo HRPP 2024** para demonstração na primeira abertura; **os demais bancos são fornecidos e importados pelo usuário**, a partir de arquivos locais. O aplicativo **não baixa bancos automaticamente**.
 
 ## Funcionalidades
 
 | Área | Disponível no código |
 | --- | --- |
 | Bancos | Importar arquivos JSON do dispositivo, colar JSON, listar e excluir bancos |
-| Questões | Enunciados, 2–10 alternativas, gabarito, comentários opcionais e imagens Base64 |
+| Questões | Enunciados, 2–10 alternativas, gabarito, explicações, **comentários opcionais de professores/autores** e imagens Base64 |
 | Organização | Filtrar por tema/especialidade, questões não respondidas, erradas e favoritas |
 | Estudo | Resolver e confirmar respostas, navegar entre questões, embaralhar e revisar |
 | Simulados | Sessões cronometradas e resumo de acertos, erros e não respondidas |
@@ -20,11 +20,19 @@ Aplicativo **Android nativo** para estudar questões objetivas de provas de resi
 
 **Não implementados:** sincronização online, download interno de bancos, importação direta de CSV/ZIP/PDF, conversão de URLs remotas de imagens, identificação automática de bancos duplicados e conferência científica dos gabaritos.
 
+## Banco de exemplo incluído
+
+Na **primeira abertura**, se ainda não existirem bancos cadastrados, o aplicativo carrega automaticamente o banco **HRPP 2024 (Exemplo)** do arquivo `public/assets/aistudio/HRPP-2024_e074d6e6.json`, incorporado ao APK. O banco original e a funcionalidade de demonstração foram **preservados**.
+
+A carga é controlada por uma preferência local e ocorre **uma única vez após uma importação bem-sucedida**. Se o usuário excluir esse banco, ele não reaparece automaticamente ao abrir o app. É possível estudar o exemplo imediatamente, inclusive em modo avião. O banco fictício independente em [samples/exemplo-ficticio.json](samples/exemplo-ficticio.json) também continua disponível no repositório.
+
+> O exemplo é a **única exceção** à regra de importação pelo usuário. Bancos adicionais não são buscados, baixados ou instalados sem uma ação explícita. Para redistribuir questões reais, confirme os respectivos direitos autorais.
+
 ## Como importar bancos de questões
 
 1. **Obtenha um banco JSON** de fonte que autorize seu uso, por exemplo baixando-o previamente no navegador. A obtenção do arquivo pode exigir Internet; **a utilização do aplicativo não exige**.
 2. Salve o arquivo `.json` no telefone (por exemplo na pasta Downloads) ou transfira-o de outro dispositivo.
-3. Abra o Android Quiz e toque em **Importar banco JSON do dispositivo**.
+3. Abra **Configurações → Importação** e toque em **Importar banco JSON do dispositivo**.
 4. Selecione o arquivo no seletor de documentos do Android. Também é possível usar **Colar JSON** para pequenos bancos.
 5. O banco será validado e armazenado no aparelho. Abra-o na lista **Meus bancos** para estudar mesmo em modo avião.
 
@@ -43,7 +51,11 @@ O formato principal é **JSON UTF-8**, como o exemplo fictício em [samples/exem
     "pergunta": "Enunciado fictício de uma questão.",
     "opcoes": ["Alternativa A", "Alternativa B", "Alternativa C"],
     "gabarito": "Opção B",
-    "explicacao": "Comentário opcional."
+    "explicacao": "Justificativa resumida opcional.",
+    "comentarios": [
+      {"autor": "Professor(a) Exemplo", "texto": "Comentário didático sobre a questão."},
+      {"texto": "Comentário complementar sem autor."}
+    ]
   }
 ]
 ```
@@ -55,17 +67,25 @@ Também são reconhecidos alguns nomes equivalentes de campos em inglês e portu
 - Imagens devem estar embutidas como `data:image/jpeg;base64,...`, `data:image/png;base64,...` ou `data:image/webp;base64,...`. **Links externos não são baixados**.
 - O formato atual é de **questões objetivas de resposta única**; formatos de resposta múltipla ou discursivos precisam de implementação específica.
 
+### Comentários opcionais após a resposta
+
+Cada questão pode ter **nenhum, um ou vários comentários**. O campo recomendado é `comentarios`, aceitando texto, objeto com `texto` e `autor` opcionais ou lista de comentários. Também são aceitos `comentários` (acentuado), `comments`, `comentario` e `comment`, conforme descrito na documentação.
+
+O campo legado `explicacao` ou `explanation` continua aceito **separadamente**. Ao confirmar uma resposta no modo **Estudo**, o app mostra gabarito, explicação (se houver) e **Comentários** (se houver), identificando os autores quando informados. No modo **Simulado cronometrado**, esses conteúdos ficam ocultos até a **revisão após a entrega**, evitando revelar respostas durante a prova. Questões sem comentários **não exibem uma seção vazia**.
+
+Comentários e autoria são mantidos no SQLite, na exportação de questões e nos backups JSON completos, inclusive após a restauração. Textos são exibidos localmente, sem precisar acessar links externos.
+
 Leia a referência completa em [docs/FORMATO-DE-BANCOS.md](docs/FORMATO-DE-BANCOS.md).
 
 ## Estudo, simulados e acompanhamento
 
-Abra um banco, escolha o tema e o filtro de questões, defina a ordem e inicie o estudo ou o **simulado cronometrado**. No estudo, o gabarito aparece após confirmar uma alternativa; no simulado, a correção é consolidada ao final. A área de estatísticas acompanha o desempenho registrado e permite acessar questões por especialidade.
+Abra um banco, escolha o tema e o filtro de questões, defina a ordem e inicie o estudo ou o **simulado cronometrado**. No estudo, o gabarito, a explicação e os comentários disponíveis aparecem após confirmar uma alternativa; no simulado, a correção e os comentários são acessados na revisão posterior à entrega. A área de estatísticas acompanha o desempenho registrado e permite acessar questões por especialidade.
 
 A opção de revisão permite estudar respostas já registradas. Os resultados e as marcações de favoritas ficam na base SQLite **privada do aplicativo**.
 
 ## Backup e transferência para outro aparelho
 
-Na aba **Backup e Exportação**, você pode:
+Na aba **Configurações**, seção **Backup e exportação**, você pode:
 
 - Exportar todos os bancos e o progresso em um **backup JSON completo**.
 - Exportar um único banco **somente com questões**, para compartilhar um formato que pode ser importado por outra instalação.
@@ -90,9 +110,12 @@ Por padrão, o aplicativo desabilita o **backup automático do Android** para ev
 
 ### Verificações recomendadas
 
+- Verifique o banco de exemplo HRPP 2024 na primeira abertura; feche e reabra o app e confirme que ele não foi duplicado. A exclusão pelo próprio usuário não deve causar nova importação automática.
 - Importe [samples/exemplo-ficticio.json](samples/exemplo-ficticio.json), resolva questões e feche/reabra o app: o progresso deve continuar disponível.
+- Importe um JSON com `comentarios` atribuídos a professores, corrija a questão e verifique a seção **Comentários**. Importe outro sem comentários e confirme que a seção não aparece.
+- Inicie um simulado cronometrado e confirme que explicações e comentários só aparecem na revisão após a entrega.
 - Ative **modo avião** e teste importação de arquivo local, questões, imagens Base64, filtros, revisão, favoritos, simulado e estatísticas.
-- Exporte as questões e o backup completo; restaure em uma instalação de teste e confira gabaritos e progresso.
+- Exporte as questões e o backup completo; restaure em uma instalação de teste e confira gabaritos, comentários, autores e progresso.
 - Tente importar JSON malformado, gabarito incorreto e alternativa vazia: o erro deve ser exibido sem criar banco parcial.
 - Teste bancos grandes e imagens em aparelhos reais; ainda não há validação completa de desempenho/memória.
 
@@ -103,7 +126,7 @@ Por padrão, o aplicativo desabilita o **backup automático do Android** para ev
 - **Importação:** seletor de documentos Android (Storage Access Framework), processamento e validação local.
 - **Backups:** JSON exportado/restaurado localmente; o usuário controla o destino.
 - **Conectividade:** o `AndroidManifest.xml` **não solicita permissão `INTERNET`**. Nenhuma API de rede ou conta é necessária para funcionamento.
-- **Conteúdo:** não há importação automática nem banco de provas empacotado no aplicativo. O diretório `public/assets/aistudio/` pode conter arquivos de referência para desenvolvimento, mas **não é incorporado ao APK**; sua presença no repositório público exige verificação independente de direitos de redistribuição.
+- **Conteúdo:** o banco de exemplo HRPP 2024 está empacotado no APK e é carregado apenas na primeira abertura, quando a biblioteca está vazia. Os **demais bancos são importados pelo usuário** a partir de arquivos locais. O arquivo do exemplo está em `public/assets/aistudio/`; sua redistribuição requer a verificação das permissões e direitos aplicáveis.
 - **Origem:** arquitetura própria baseada em ideias gerais de apps de quiz; nenhum código do Nazo (GPL-3.0) foi incorporado nesta implementação.
 
 O aplicativo **não verifica automaticamente** se questões, comentários e gabaritos de terceiros estão corretos. A responsabilidade pela origem e qualidade dos bancos é de quem os disponibiliza e utiliza.
