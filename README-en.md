@@ -89,7 +89,7 @@ In **Study mode**, the comment appears **only after the answer is confirmed**. I
 
 ## Practice, mock exams, and progress
 
-Open a bank, select a topic/filter, optionally shuffle the order, and start practice or a timed mock exam. Practice reveals the answer key and optional comment after confirmation; a timed exam exposes corrections during the review after submission. Recorded results and favorites are stored in the app's **private SQLite database**. Performance summaries and specialty-level reviews are available.
+Open a bank, select a topic/filter, optionally shuffle the order, and start practice or a timed mock exam. **Start study** automatically resumes at the next unanswered question after the latest saved answer, wrapping around if necessary. Once every question in the selected set has been answered, it starts from the first question again. This also respects topic filters; shuffled sessions prioritize an unanswered item in the new random order. Timed exams always start from the beginning. Practice reveals the answer key and optional comment after confirmation; a timed exam exposes corrections during the review after submission. Recorded results and favorites are stored in the app's **private SQLite database**. Performance summaries and specialty-level reviews are available.
 
 ## Backup and transfer
 
