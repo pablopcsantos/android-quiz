@@ -52,6 +52,31 @@ Para importar bancos antigos, objetos como `{"texto":"Análise","autor":"Profess
 
 O campo é apresentado **após a confirmação da resposta**, ou **na revisão de simulados após sua entrega**. Questões sem comentário não mostram uma seção vazia. O texto é preservado em SQLite, exportação JSON e backups.
 
+## Identidade estável e questões anuladas
+
+Para bancos novos, recomenda-se um campo `id` único por questão, estável entre versões:
+
+```json
+{
+  "id": "prova-2026-q001",
+  "numero": 1,
+  "pergunta": "Enunciado de exemplo.",
+  "opcoes": ["Alternativa A", "Alternativa B"],
+  "gabarito": "Opção B",
+  "comentario": "Comentário opcional.",
+  "anulada": false,
+  "temas": ["Exemplo"]
+}
+```
+
+Se `id` estiver ausente, o app calcula uma identidade determinística a partir do enunciado e das alternativas, independentemente da ordem das questões e de futuras correções do gabarito. Uma alteração do enunciado ou das alternativas pode mudar a identidade; para correções editoriais com preservação de progresso, mantenha explicitamente o mesmo `id` somente quando se tratar da **mesma questão**.
+
+**Questões anuladas:** use `"anulada": true` e `"gabarito": "ANULADA"`, sem inventar uma alternativa correta. O app preserva o conteúdo para auditoria e exportação, mas exclui questões anuladas das sessões pontuadas e das estatísticas por assunto. O campo `comentario` permanece opcional e único.
+
+## Backup e histórico de tentativas
+
+O formato de backup `android_quiz_backup_v1` continua aceito, inclusive para backups antigos. Exportações atuais incluem versão **2** do conteúdo, com campos opcionais `attempts` e `reviewSchedules` além de respostas/favoritos/simulados. Restaurar um banco de **mesmo nome e mesmo conjunto de questões** poderá mesclar respostas, tentativas e agendas sem excluir os dados locais; não há mesclagem indiscriminada de bancos diferentes. Use exportações JSON com progresso para transferir o histórico.
+
 ## Validação e limites da versão inicial
 
 - JSON UTF-8 válido, até **50 milhões de caracteres**. A leitura de arquivos locais interrompe o processamento antes de ultrapassar esse limite, embora o banco ainda seja processado em memória.
