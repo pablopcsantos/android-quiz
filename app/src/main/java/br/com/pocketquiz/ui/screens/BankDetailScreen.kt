@@ -357,6 +357,7 @@ fun BankDetailScreen(
                                 if (topicText != null) {
                                     Text(
                                         topicText,
+                                        translate = false,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
