@@ -78,10 +78,10 @@ object StudyHistoryAnalytics {
             .sortedByDescending { it.day }
     }
 
-    fun byTopic(attempts: List<AnswerAttempt>, subjectsByBankAndOrdinal: Map<Pair<Long, Int>, List<String>>): List<TopicStudyStat> {
+    fun byTopic(attempts: List<AnswerAttempt>, subjectsByBankAndId: Map<Pair<Long, String>, List<String>>): List<TopicStudyStat> {
         val buckets = mutableMapOf<String, MutableList<AnswerAttempt>>()
         attempts.forEach { attempt ->
-            val subjects = subjectsByBankAndOrdinal[attempt.bankId to attempt.ordinal].orEmpty().ifEmpty { listOf("Sem tema") }
+            val subjects = subjectsByBankAndId[attempt.bankId to attempt.questionId].orEmpty().ifEmpty { listOf("Sem tema") }
             subjects.distinct().forEach { subject -> buckets.getOrPut(subject) { mutableListOf() }.add(attempt) }
         }
         return buckets.map { (subject, items) ->
