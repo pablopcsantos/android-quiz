@@ -13,11 +13,7 @@ O Android Quiz importa arquivos JSON UTF-8 **sem conexão com a Internet** via s
     "pergunta": "Exemplo de enunciado (fictício).",
     "opcoes": ["Alternativa A", "Alternativa B", "Alternativa C", "Alternativa D", "Alternativa E"],
     "gabarito": "Opção C",
-    "explicacao": "Justificativa opcional do gabarito.",
-    "comentarios": [
-      {"autor": "Professor(a) Exemplo", "texto": "Comentário didático."},
-      {"texto": "Outra interpretação, sem autor informado."}
-    ],
+    "comentario": "Comentário opcional do professor.",
     "imagens": []
   }
 ]
@@ -34,8 +30,7 @@ A raiz pode ser um array ou objeto com `questoes`, `questions` ou `items`.
 | `temas` | `subjects`, `topics` |
 | `tema` (texto único) | `assunto`, `subject` |
 | `gabarito` | `resposta`, `answer`, `correctAnswer` |
-| `explicacao` | `explanation` |
-| `comentarios` | `comentários`, `comments`, `comentario`, `comentário`, `comment` |
+| `comentario` | `comentários`, `comentarios`, `comment`, `comments`, `explicacao`, `explicação`, `explanation`, `comentário` |
 | `imagens` | `images` |
 | `numero` | `number` |
 
@@ -43,26 +38,26 @@ Gabarito: `"Opção C"`, `"C"`, `"Alternativa C"`, `3` (base 1) ou texto complet
 
 As imagens devem vir como Data URI com Base64 embutido, por exemplo `data:image/jpeg;base64,...` (JPEG, PNG ou WebP). **URLs remotas não são baixadas**: o aplicativo precisa ser utilizável em modo avião. Bancos externos que usam links precisam converter imagens para Data URI antes da importação.
 
-## Comentários opcionais (professores e outras fontes)
+## Um comentário opcional por questão
 
-O app diferencia **explicação** (`explicacao`, legado, texto simples) e **comentários** (`comentarios`, opcional). Comentários não substituem nem alteram o gabarito; são **exibidos somente após a correção** no modo Estudo ou **durante a revisão** após encerrar um simulado cronometrado.
+O aplicativo mantém **um único comentário opcional** por questão. `explicacao` e `comentario` são sinônimos: não existem duas seções diferentes na interface. Para bancos novos, use preferencialmente:
 
-O campo `comentarios` pode ser:
+```json
+"comentario": "Comentário didático sobre o raciocínio da questão."
+```
 
-- Um texto: `"comentarios": "Observação do professor."`
-- Um objeto: `"comentarios": {"texto": "Comentário didático", "autor": "Professor A"}`
-- Uma lista de textos/objetos: `"comentarios": [{"texto": "Avaliação 1", "autor": "Professor A"}, {"texto": "Avaliação 2", "autor": "Professor B"}]`
+Campos aceitos como entrada: `comentario`, `comentário`, `comentarios`, `comentários`, `comment`, `comments`, `explicacao`, `explicação` e `explanation`. Todos são normalizados para um único texto.
 
-Nomes alternativos para texto dentro dos objetos: `text`, `conteudo`, `conteúdo`, `content`, `comentario`, `comment`, `body`. Nomes alternativos para autor: `author`, `professor`, `responsavel`, `responsável`, `fonte`. **Autor é opcional, texto não.** Um campo de comentário omitido, nulo ou vazio não impede importar a questão. Valores estruturalmente inválidos são rejeitados durante a validação.
+Para importar bancos antigos, objetos como `{"texto":"Análise","autor":"Professor A"}` são convertidos para um só comentário com atribuição no texto. Listas históricas de comentários também são consolidadas em **um único campo textual**; campos de explicação e comentário simultâneos e distintos são concatenados, evitando perda de informação na migração. Bancos novos **não devem usar listas**.
 
-**Compatibilidade:** bancos antigos com `comentario` singular passam a ser exibidos na seção Comentários. A explicação `explicacao` continua independente. Os campos de comentários e autoria são preservados no SQLite e nos arquivos de exportação/backup, sem necessidade de migração da estrutura de tabelas.
+O campo é apresentado **após a confirmação da resposta**, ou **na revisão de simulados após sua entrega**. Questões sem comentário não mostram uma seção vazia. O texto é preservado em SQLite, exportação JSON e backups.
 
 ## Validação e limites da versão inicial
 
 - JSON UTF-8 válido, até **50 milhões de caracteres**. A leitura de arquivos locais interrompe o processamento antes de ultrapassar esse limite, embora o banco ainda seja processado em memória.
 - Até 50.000 questões por arquivo, 2–10 alternativas **não vazias** por questão; alternativas vazias são rejeitadas para não deslocar o índice do gabarito.
 - Imagens codificadas até 8 milhões de caracteres Base64 por imagem.
-- Máximo de 100 comentários por questão; comentários sem corpo de texto em objetos causam rejeição da questão.
+- Um comentário opcional por questão. Objetos de comentários sem texto são rejeitados; listas legadas de até 100 elementos são consolidadas em um único texto.
 - Importação atômica: caso uma questão falhe, nenhum item desse arquivo é inserido.
 - Cada importação cria uma nova entrada de banco. A detecção automática de duplicatas e mesclagem é trabalho futuro.
 - Questões com vários temas são filtráveis por qualquer um desses temas.
