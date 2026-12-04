@@ -6,11 +6,15 @@
 
 > **Principio de funcionamiento:** estudiar no requiere cuenta, inicio de sesión, servidor, sincronización ni acceso a Internet. El APK incluye **un banco de demostración HRPP 2024**, que se importa en la primera apertura si la biblioteca está vacía. **Los demás bancos son proporcionados e importados por el usuario** desde archivos locales. La aplicación no busca ni descarga bancos automáticamente.
 
-## Nombre de la aplicación y datos existentes
+## Identidad de PocketQuiz e idiomas
 
-El nombre público es **PocketQuiz**. Para preservar los bancos y las actualizaciones, el identificador interno de Android sigue siendo `br.com.androidquiz`, igual que los paquetes Kotlin, la base SQLite `android_quiz.db` y el identificador histórico de copias `android_quiz_backup_v1`. No forman parte de la identidad visible de la aplicación. Los nuevos archivos de copia utilizan el prefijo `pocketquiz-backup-`.
+PocketQuiz todavía no se ha publicado. Su identidad pública e interna coincide: identificador y namespace `br.com.pocketquiz`, base SQLite `pocketquiz.db` y formato de copia JSON `pocketquiz_backup_v1`. No se necesita migrar instalaciones públicas. Los archivos exportados utilizan `pocketquiz-backup-`.
 
-**Antes de actualizar un APK**, exporta una copia JSON. La actualización sin desinstalación también exige **el mismo certificado de firma**, aunque el identificador no cambie. Consulta [firma y protección de datos](docs/ASSINATURA-E-DADOS.md).
+Los nombres de los archivos importados se muestran **sin la extensión**, y los guiones (`-`) aparecen con espacios (` - `). La edición y eliminación de bancos se realiza en **Configuración → Gestionar bancos de preguntas**, con confirmación antes de eliminar.
+
+La interfaz está disponible en **portugués, inglés y español** desde **Configuración → Idioma**. La elección persiste tras reiniciar; las preguntas y comentarios importados no se traducen.
+
+Para actualizar APKs de prueba sin desinstalar, ambos deben compartir el certificado de firma; consulta [firma y protección de datos](docs/ASSINATURA-E-DADOS.md).
 
 ## Funcionalidades implementadas
 
