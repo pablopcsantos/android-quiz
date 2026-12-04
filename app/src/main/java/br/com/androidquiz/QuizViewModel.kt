@@ -113,16 +113,25 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
             val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             if (prefs.getBoolean(KEY_SAMPLE_BANK_SEEDED, false)) return@withContext
 
-            if (store.banks().isEmpty()) {
-                val rawJson = SampleBankAssets.readDefaultSampleJson(appContext)
-                if (!rawJson.isNullOrBlank()) {
-                    runCatching {
-                        val parsed = QuestionParser.parse(rawJson)
-                        store.importBank(SampleBankAssets.DEFAULT_SAMPLE_BANK_NAME, parsed)
-                    }
-                }
+            if (store.banks().isNotEmpty()) {
+                // Instalações com bancos já existentes não recebem o exemplo automaticamente.
+                prefs.edit().putBoolean(KEY_SAMPLE_BANK_SEEDED, true).apply()
+                return@withContext
             }
-            prefs.edit().putBoolean(KEY_SAMPLE_BANK_SEEDED, true).apply()
+
+            val rawJson = SampleBankAssets.readDefaultSampleJson(appContext)
+            if (rawJson.isNullOrBlank()) {
+                android.util.Log.w("AndroidQuiz", "Banco de exemplo ausente; será tentado novamente na próxima abertura.")
+                return@withContext
+            }
+            try {
+                val parsed = QuestionParser.parse(rawJson)
+                store.importBank(SampleBankAssets.DEFAULT_SAMPLE_BANK_NAME, parsed)
+                // Só marcar como importado após o sucesso: falhas transitórias podem ser repetidas.
+                prefs.edit().putBoolean(KEY_SAMPLE_BANK_SEEDED, true).apply()
+            } catch (e: Exception) {
+                android.util.Log.w("AndroidQuiz", "Falha ao importar banco de exemplo; nova tentativa na próxima abertura.", e)
+            }
         }
     }
 
