@@ -212,6 +212,7 @@ fun BanksHomeContent(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     entry.name,
+                                    translate = false,
                                     style = MaterialTheme.typography.titleMedium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
