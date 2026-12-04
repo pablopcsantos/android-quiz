@@ -6,8 +6,6 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.util.Base64
 
 data class QuizQuestion(
@@ -801,33 +799,4 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
             examSessionsRestored = totalSessions
         )
     }
-}
-
-data class BundledTestBank(val assetPath: String, val displayName: String, val subtitle: String)
-
-object TestBankAssets {
-    private val knownBanks = mapOf(
-        "HRPP-2024_e074d6e6.json" to ("HRPP 2024" to "50 questões (Neurologia e Pediatria, com imagens)"),
-        "exemplo-ficticio.json" to ("Exemplo fictício" to "2 questões de demonstração")
-    )
-
-    fun listAvailable(context: Context): List<BundledTestBank> {
-        val assetFiles = runCatching { context.assets.list("").orEmpty().toList() }.getOrDefault(emptyList())
-        return assetFiles
-            .filter { it.endsWith(".json", ignoreCase = true) }
-            .sortedBy { if (it.startsWith("HRPP-2024")) 0 else 1 }
-            .map { fileName ->
-                val meta = knownBanks[fileName]
-                BundledTestBank(
-                    assetPath = fileName,
-                    displayName = meta?.first ?: fileName.removeSuffix(".json"),
-                    subtitle = meta?.second ?: "Banco JSON incluído para teste"
-                )
-            }
-    }
-
-    fun readText(context: Context, assetPath: String): String =
-        context.assets.open(assetPath).use { input ->
-            BufferedReader(InputStreamReader(input, Charsets.UTF_8)).readText()
-        }
 }
