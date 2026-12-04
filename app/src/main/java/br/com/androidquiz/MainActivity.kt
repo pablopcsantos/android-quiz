@@ -65,6 +65,9 @@ import br.com.androidquiz.ui.screens.SessionSummaryScreen
 import br.com.androidquiz.ui.screens.SettingsScreen
 import br.com.androidquiz.ui.screens.StatsScreen
 import br.com.androidquiz.ui.theme.PocketQuizTheme
+import br.com.androidquiz.ui.i18n.Text
+import br.com.androidquiz.ui.i18n.LocalAppLanguage
+import br.com.androidquiz.ui.i18n.UiTranslations
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -100,8 +103,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PocketQuizTheme {
-                PocketQuizApp()
+            val model: QuizViewModel = viewModel()
+            val appState by model.uiState.collectAsStateWithLifecycle()
+            CompositionLocalProvider(LocalAppLanguage provides appState.language) {
+                PocketQuizTheme {
+                    PocketQuizApp(viewModel = model)
+                }
             }
         }
     }
@@ -152,7 +159,7 @@ private fun PocketQuizApp(viewModel: QuizViewModel = viewModel()) {
                     val name = ImportedBankName.fromFile(displayName, uri.lastPathSegment)
                     viewModel.importFromJsonText(name, text)
                 }.onFailure { err ->
-                    snackbarHostState.showSnackbar("Erro ao ler arquivo: ${err.message}")
+                    snackbarHostState.showSnackbar(UiTranslations.translate("Erro ao ler arquivo: ${err.message}", state.language))
                 }
             }
         }
@@ -171,7 +178,7 @@ private fun PocketQuizApp(viewModel: QuizViewModel = viewModel()) {
                 readResult.onSuccess { text ->
                     viewModel.restoreBackupText(text)
                 }.onFailure { err ->
-                    snackbarHostState.showSnackbar("Erro ao abrir backup: ${err.message}")
+                    snackbarHostState.showSnackbar(UiTranslations.translate("Erro ao abrir backup: ${err.message}", state.language))
                 }
             }
         }
@@ -192,9 +199,9 @@ private fun PocketQuizApp(viewModel: QuizViewModel = viewModel()) {
                     }
                 }
                 writeResult.onSuccess {
-                    snackbarHostState.showSnackbar("Arquivo JSON salvo com sucesso.")
+                    snackbarHostState.showSnackbar(UiTranslations.translate("Arquivo JSON salvo com sucesso.", state.language))
                 }.onFailure { err ->
-                    snackbarHostState.showSnackbar("Falha ao salvar: ${err.message}")
+                    snackbarHostState.showSnackbar(UiTranslations.translate("Falha ao salvar: ${err.message}", state.language))
                 }
             }
         }
@@ -203,7 +210,7 @@ private fun PocketQuizApp(viewModel: QuizViewModel = viewModel()) {
     LaunchedEffect(state.message) {
         val msg = state.message
         if (msg != null) {
-            snackbarHostState.showSnackbar(msg)
+            snackbarHostState.showSnackbar(UiTranslations.translate(msg, state.language))
             viewModel.clearMessage()
         }
     }
@@ -214,7 +221,7 @@ private fun PocketQuizApp(viewModel: QuizViewModel = viewModel()) {
     ) {
         when {
             state.importing -> scope.launch {
-                snackbarHostState.showSnackbar("Importação em andamento. Aguarde a confirmação antes de sair.")
+                snackbarHostState.showSnackbar(UiTranslations.translate("Importação em andamento. Aguarde a confirmação antes de sair.", state.language))
             }
             state.currentScreen == AppScreen.HOME && state.currentTab != HomeTab.BANKS ->
                 viewModel.selectTab(HomeTab.BANKS)
@@ -387,7 +394,7 @@ private fun PocketQuizApp(viewModel: QuizViewModel = viewModel()) {
                                     val json = viewModel.buildFullBackupJson()
                                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                     cm.setPrimaryClip(ClipData.newPlainText("PocketQuiz Backup", json))
-                                    snackbarHostState.showSnackbar("Backup JSON copiado para a área de transferência.")
+                                    snackbarHostState.showSnackbar(UiTranslations.translate("Backup JSON copiado para a área de transferência.", state.language))
                                 }
                             },
                             onRestoreBackupFile = {
