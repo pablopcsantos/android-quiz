@@ -89,6 +89,7 @@ fun BankDetailScreen(
                 ) {
                     Text(
                         text = bank.name,
+                        translate = false,
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.weight(1f)
                     )
@@ -206,7 +207,7 @@ fun BankDetailScreen(
             ) {
                 topics.forEach { topic ->
                     DropdownMenuItem(
-                        text = { Text(topic) },
+                        text = { Text(topic, translate = topic == "Todos") },
                         onClick = {
                             onTopicSelected(topic)
                             topicDropdownExpanded = false
