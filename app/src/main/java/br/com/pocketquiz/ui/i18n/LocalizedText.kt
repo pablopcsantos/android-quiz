@@ -38,10 +38,11 @@ fun Text(
     maxLines: Int = Int.MAX_VALUE,
     minLines: Int = 1,
     onTextLayout: (TextLayoutResult) -> Unit = {},
-    style: TextStyle = LocalTextStyle.current
+    style: TextStyle = LocalTextStyle.current,
+    translate: Boolean = true
 ) {
     MaterialText(
-        text = UiTranslations.translate(text, LocalAppLanguage.current),
+        text = if (translate) UiTranslations.translate(text, LocalAppLanguage.current) else text,
         modifier = modifier,
         color = color,
         fontSize = fontSize,
