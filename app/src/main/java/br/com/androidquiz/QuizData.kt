@@ -168,10 +168,12 @@ object QuestionParser {
             val obj = array.optJSONObject(i) ?: throw BankFormatException("Questão ${i + 1}: objeto inválido")
             val number = obj.optInt("numero", obj.optInt("number", i + 1))
             val prompt = obj.firstText("pergunta", "enunciado", "question", "text")
-            val options = obj.firstArray("opcoes", "alternativas", "options")?.strings()
-                ?: throw BankFormatException("Questão ${i + 1}: sem alternativas")
-            if (prompt.isEmpty() || options.size < 2 || options.size > 10) {
-                throw BankFormatException("Questão ${i + 1}: enunciado vazio ou alternativas inválidas (2 a 10)")
+            // Não descartar alternativas vazias: isso deslocaria o índice do gabarito.
+            val options = obj.firstArray("opcoes", "alternativas", "options")?.let { arr ->
+                (0 until arr.length()).map { index -> arr.optString(index).trim() }
+            } ?: throw BankFormatException("Questão ${i + 1}: sem alternativas")
+            if (prompt.isEmpty() || options.size !in 2..10 || options.any { it.isEmpty() }) {
+                throw BankFormatException("Questão ${i + 1}: enunciado vazio, alternativas vazias ou quantidade fora de 2 a 10")
             }
             val subjects = obj.firstArray("temas", "subjects", "topics")?.strings()
                 ?: listOfNotNull(obj.firstText("tema", "assunto", "subject").takeIf(String::isNotEmpty))
