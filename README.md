@@ -6,6 +6,12 @@ O **PocketQuiz** é um aplicativo **Android nativo** para estudar por questões 
 
 > **Princípio do projeto:** o aplicativo **não precisa de conta, servidor, login, sincronização ou Internet** para estudar. O APK inclui **um banco de exemplo HRPP 2024** para demonstração na primeira abertura; **os demais bancos são fornecidos e importados pelo usuário**, a partir de arquivos locais. O aplicativo **não baixa bancos automaticamente**.
 
+## Nome do aplicativo e compatibilidade
+
+O nome público do aplicativo é **PocketQuiz**. Para que uma atualização não seja tratada pelo Android como outro aplicativo, mantivemos o identificador técnico `br.com.androidquiz`, os pacotes Kotlin, o banco SQLite `android_quiz.db` e o formato histórico `android_quiz_backup_v1`. Esses nomes internos **não aparecem como marca ao usuário** e não devem ser alterados sem planejamento de migração. Os novos backups exportados usam o prefixo `pocketquiz-backup-`.
+
+**Atualização segura:** salve um backup JSON antes de instalar outro APK. Mesmo com o mesmo identificador, é necessário que a nova versão tenha **a mesma assinatura digital** para atualizar sem desinstalação. Consulte [ASSINATURA-E-DADOS.md](docs/ASSINATURA-E-DADOS.md).
+
 ## Funcionalidades
 
 | Área | Disponível no código |
