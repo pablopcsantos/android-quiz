@@ -366,6 +366,7 @@ fun BankDetailScreen(
                             }
                             Text(
                                 item.question.title,
+                                translate = false,
                                 style = MaterialTheme.typography.bodyMedium,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
