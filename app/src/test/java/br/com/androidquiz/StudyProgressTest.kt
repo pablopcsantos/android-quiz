@@ -72,6 +72,27 @@ class StudyProgressTest {
         assertEquals(1, restored.banks.single().reviewSchedules.single().intervalDays)
     }
 
+    @Test fun fiveImportedBanksRemainDistinctAcrossBackupRoundTrip() {
+        val banks = (1..5).map { number ->
+            val question = QuizQuestion(
+                number, "Questão do banco $number", listOf("Assunto"),
+                listOf("Alternativa A", "Alternativa B"), 1, "Comentário", emptyList()
+            )
+            BackupBankEntry(
+                "Banco $number.json", number.toLong(), listOf(question),
+                listOf(BackupAnswerEntry(0, 1, true)), emptyList(), emptyList()
+            )
+        }
+        val restored = BackupCodec.decodeFullBackup(
+            BackupCodec.encodeFullBackup(BackupPayload(2, 123L, banks))
+        )
+        assertEquals(5, restored.banks.size)
+        assertEquals(5, restored.banks.map { it.name }.toSet().size)
+        assertEquals(5, restored.banks.sumOf { it.questions.size })
+        assertEquals(5, restored.banks.sumOf { it.answers.size })
+        assertTrue(restored.banks.all { it.questions.single().explanation == "Comentário" })
+    }
+
     @Test fun annulledQuestionsCanBeImportedAndExportedWithoutInventedAnswer() {
         val q = QuestionParser.parse(
             """[{"numero":2,"pergunta":"Anulada","opcoes":["A","B"],"gabarito":"ANULADA","comentario":"Questão cancelada"}]"""
