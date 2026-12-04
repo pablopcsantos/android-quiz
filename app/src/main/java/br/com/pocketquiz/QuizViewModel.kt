@@ -1,4 +1,4 @@
-package br.com.androidquiz
+package br.com.pocketquiz
 
 import android.app.Application
 import android.content.Context
@@ -908,7 +908,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     companion object {
-        private const val PREFS_NAME = "android_quiz_prefs"
+        private const val PREFS_NAME = "pocketquiz_prefs"
         private const val KEY_SAMPLE_BANK_SEEDED = "sample_bank_seeded"
     }
 }

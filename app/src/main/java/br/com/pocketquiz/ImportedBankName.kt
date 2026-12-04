@@ -1,4 +1,4 @@
-package br.com.androidquiz
+package br.com.pocketquiz
 
 /** Display title for an imported file. Keep only the base filename, without extension. */
 internal object ImportedBankName {

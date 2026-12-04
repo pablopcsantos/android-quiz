@@ -21,7 +21,7 @@
  * Currículo Lattes: http://lattes.cnpq.br/9500873674712528
  */
 
-package br.com.androidquiz
+package br.com.pocketquiz
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -57,17 +57,17 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import br.com.androidquiz.ui.screens.BankDetailScreen
-import br.com.androidquiz.ui.screens.BanksHomeContent
-import br.com.androidquiz.ui.screens.FavoritesScreen
-import br.com.androidquiz.ui.screens.SessionScreen
-import br.com.androidquiz.ui.screens.SessionSummaryScreen
-import br.com.androidquiz.ui.screens.SettingsScreen
-import br.com.androidquiz.ui.screens.StatsScreen
-import br.com.androidquiz.ui.theme.PocketQuizTheme
-import br.com.androidquiz.ui.i18n.Text
-import br.com.androidquiz.ui.i18n.LocalAppLanguage
-import br.com.androidquiz.ui.i18n.UiTranslations
+import br.com.pocketquiz.ui.screens.BankDetailScreen
+import br.com.pocketquiz.ui.screens.BanksHomeContent
+import br.com.pocketquiz.ui.screens.FavoritesScreen
+import br.com.pocketquiz.ui.screens.SessionScreen
+import br.com.pocketquiz.ui.screens.SessionSummaryScreen
+import br.com.pocketquiz.ui.screens.SettingsScreen
+import br.com.pocketquiz.ui.screens.StatsScreen
+import br.com.pocketquiz.ui.theme.PocketQuizTheme
+import br.com.pocketquiz.ui.i18n.Text
+import br.com.pocketquiz.ui.i18n.LocalAppLanguage
+import br.com.pocketquiz.ui.i18n.UiTranslations
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

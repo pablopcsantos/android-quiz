@@ -1,4 +1,4 @@
-package br.com.androidquiz
+package br.com.pocketquiz
 
 import java.security.MessageDigest
 import java.text.SimpleDateFormat

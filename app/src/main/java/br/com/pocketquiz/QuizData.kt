@@ -1,4 +1,4 @@
-package br.com.androidquiz
+package br.com.pocketquiz
 
 import android.content.ContentValues
 import android.content.Context
@@ -286,7 +286,7 @@ object QuestionParser {
 }
 
 object BackupCodec {
-    private const val BACKUP_FORMAT = "android_quiz_backup_v1"
+    private const val BACKUP_FORMAT = "pocketquiz_backup_v1"
 
     fun encodeFullBackup(payload: BackupPayload): String {
         val banksJson = JSONArray()
@@ -521,10 +521,10 @@ object QuizStatisticsCalculator {
 }
 
 /** SQLite privado ao aplicativo; respostas, favoritos e simulados persistem após encerrar o processo. */
-class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db", null, 3) {
+class QuizStore(context: Context) : SQLiteOpenHelper(context, "pocketquiz.db", null, 3) {
     // Stored outside SQLite so an unexpectedly empty catalog can be diagnosed.
     // This does not provide recovery if Android itself clears all app data.
-    private val integrityPrefs = context.applicationContext.getSharedPreferences("quiz_catalog_integrity", Context.MODE_PRIVATE)
+    private val integrityPrefs = context.applicationContext.getSharedPreferences("pocketquiz_catalog_integrity", Context.MODE_PRIVATE)
 
     private fun rememberCatalogSize() {
         integrityPrefs.edit().putInt("last_known_bank_count", banks().size).apply()

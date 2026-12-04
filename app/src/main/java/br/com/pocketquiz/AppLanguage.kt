@@ -1,4 +1,4 @@
-package br.com.androidquiz
+package br.com.pocketquiz
 
 /** User-selected language for the app controls. Imported questions are never translated. */
 enum class AppLanguage(val code: String, val nativeName: String) {
