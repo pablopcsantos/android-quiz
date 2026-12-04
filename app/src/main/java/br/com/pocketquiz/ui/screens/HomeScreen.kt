@@ -23,6 +23,7 @@ import br.com.pocketquiz.QuestionBank
 import br.com.pocketquiz.QuizUiState
 import br.com.pocketquiz.ui.theme.JetBrainsMono
 import br.com.pocketquiz.ui.i18n.Text
+import br.com.pocketquiz.ui.i18n.uiString
 import br.com.pocketquiz.ui.theme.QuizSemanticColors
 
 @Composable
@@ -225,7 +226,7 @@ fun BanksHomeContent(
                             }
                             Icon(
                                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = "Abrir banco",
+                                contentDescription = uiString("Abrir banco"),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -246,7 +247,7 @@ fun BanksHomeContent(
                                         ) {
                                             Icon(
                                                 Icons.Filled.Star,
-                                                contentDescription = "Favoritas",
+                                                contentDescription = uiString("Favoritas"),
                                                 tint = QuizSemanticColors.favoriteGold,
                                                 modifier = Modifier.size(14.dp)
                                             )
