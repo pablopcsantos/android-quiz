@@ -7,6 +7,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.*
@@ -16,6 +18,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.androidquiz.QuizUiState
+import br.com.androidquiz.QuestionBank
+import br.com.androidquiz.AppLanguage
 import br.com.androidquiz.ui.theme.JetBrainsMono
 
 @Composable
@@ -28,12 +32,18 @@ fun SettingsScreen(
     onRestoreBackupFile: () -> Unit,
     onRestoreBackupPasted: (String, onSuccess: () -> Unit, onError: (String) -> Unit) -> Unit,
     onExportSingleBank: (bankId: Long, bankName: String, includeProgress: Boolean) -> Unit,
+    onRenameBank: (QuestionBank, String) -> Unit,
+    onDeleteBank: (QuestionBank) -> Unit,
+    onLanguageChanged: (AppLanguage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showPasteJsonDialog by remember { mutableStateOf(false) }
     var pasteBankName by remember { mutableStateOf("") }
     var pasteJsonText by remember { mutableStateOf("") }
     var pasteJsonError by remember { mutableStateOf<String?>(null) }
+
+    var bankToRename by remember { mutableStateOf<QuestionBank?>(null) }
+    var bankToDelete by remember { mutableStateOf<QuestionBank?>(null) }
 
     var showPasteBackupDialog by remember { mutableStateOf(false) }
     var pasteBackupText by remember { mutableStateOf("") }
@@ -49,6 +59,29 @@ fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        Text("Idioma", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Escolha o idioma da interface. Os enunciados e comentários dos bancos permanecem no idioma original.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        AppLanguage.entries.forEach { option ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                RadioButton(
+                    selected = state.language == option,
+                    onClick = { onLanguageChanged(option) },
+                    modifier = Modifier.testTag("language_${option.code}")
+                )
+                TextButton(onClick = { onLanguageChanged(option) }) {
+                    Text(option.nativeName)
+                }
+            }
+        }
+        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
         // Subseção: Importação
         Text(
             text = "Importação",
@@ -191,9 +224,16 @@ fun SettingsScreen(
             Text("Colar JSON de backup")
         }
 
-        if (state.banks.isNotEmpty()) {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-            Text("Exportar banco individual", style = MaterialTheme.typography.titleSmall)
+        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+        Text("Gerenciar bancos de questões", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Renomeie, exclua ou exporte os bancos já importados.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (state.banks.isEmpty()) {
+            Text("Nenhum banco importado.")
+        } else {
 
             state.banks.forEach { bank ->
                 OutlinedCard(modifier = Modifier.fillMaxWidth()) {
@@ -207,6 +247,30 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { bankToRename = bank },
+                                enabled = !state.importing,
+                                modifier = Modifier.weight(1f).testTag("rename_bank_settings_${bank.id}")
+                            ) {
+                                Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Editar")
+                            }
+                            OutlinedButton(
+                                onClick = { bankToDelete = bank },
+                                enabled = !state.importing,
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                modifier = Modifier.weight(1f).testTag("delete_bank_settings_${bank.id}")
+                            ) {
+                                Icon(Icons.Filled.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Excluir")
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -228,6 +292,28 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    bankToRename?.let { bank ->
+        RenameBankDialog(
+            currentName = bank.name,
+            onDismiss = { bankToRename = null },
+            onConfirm = { newName ->
+                bankToRename = null
+                onRenameBank(bank, newName)
+            }
+        )
+    }
+    bankToDelete?.let { bank ->
+        DeleteBankDialog(
+            bankName = bank.name,
+            confirmTestTag = "confirm_delete_settings_bank_button",
+            onDismiss = { bankToDelete = null },
+            onConfirm = {
+                bankToDelete = null
+                onDeleteBank(bank)
+            }
+        )
     }
 
     if (showPasteJsonDialog) {
