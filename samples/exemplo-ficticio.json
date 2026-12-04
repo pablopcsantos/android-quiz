@@ -1,0 +1,19 @@
+[
+  {
+    "numero": 1,
+    "temas": ["Demonstração", "Clínica Médica"],
+    "tipo": "objetiva",
+    "pergunta": "Questão fictícia de teste: qual alternativa contém o número dois?",
+    "opcoes": ["Um", "Dois", "Três", "Quatro", "Cinco"],
+    "gabarito": "Opção B",
+    "explicacao": "Banco fictício para verificar importação e revisão; não é uma questão real de residência."
+  },
+  {
+    "numero": 2,
+    "temas": ["Demonstração"],
+    "tipo": "objetiva",
+    "pergunta": "Questão fictícia de teste: qual palavra significa azul em inglês?",
+    "opcoes": ["Blue", "Red", "Green", "Yellow"],
+    "gabarito": "A"
+  }
+]
