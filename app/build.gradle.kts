@@ -13,25 +13,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
     }
-    signingConfigs {
-        create("debugConfig") {
-            storeFile = file("${rootDir}/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
-    buildTypes {
-        debug {
-            signingConfig = signingConfigs.getByName("debugConfig")
-        }
-    }
     buildFeatures { compose = true }
-    sourceSets {
-        getByName("main") {
-            assets.srcDirs("src/main/assets", "../public/assets/aistudio", "../samples")
-        }
-    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
