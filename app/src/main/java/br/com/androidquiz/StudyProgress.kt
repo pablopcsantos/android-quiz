@@ -4,6 +4,8 @@ import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.Calendar
+import java.util.GregorianCalendar
 
 /** Stable independently of a bank's import order, position or answer-key corrections. */
 object QuestionIdentity {
@@ -60,6 +62,14 @@ data class DailyStudyStat(
     val averageSeconds: Int get() = if (attempts == 0) 0 else (totalSeconds / attempts).toInt()
 }
 
+data class WeeklyStudyStat(
+    val week: String,
+    val attempts: Int,
+    val correct: Int,
+) {
+    val accuracyPercent: Int get() = if (attempts == 0) 0 else 100 * correct / attempts
+}
+
 data class TopicStudyStat(
     val subject: String,
     val attempts: Int,
@@ -77,6 +87,18 @@ object StudyHistoryAnalytics {
             .map { (day, items) -> DailyStudyStat(day, items.size, items.count { it.correct }, items.sumOf { it.elapsedSeconds.toLong() }) }
             .sortedByDescending { it.day }
     }
+
+    fun weekly(attempts: List<AnswerAttempt>): List<WeeklyStudyStat> =
+        attempts.groupBy { attempt ->
+            val calendar = GregorianCalendar(Locale.ROOT).apply {
+                firstDayOfWeek = Calendar.MONDAY
+                minimalDaysInFirstWeek = 4
+                timeInMillis = attempt.answeredAt
+            }
+            "%04d-S%02d".format(Locale.ROOT, calendar.weekYear, calendar.get(Calendar.WEEK_OF_YEAR))
+        }.map { (week, items) ->
+            WeeklyStudyStat(week, items.size, items.count { it.correct })
+        }.sortedByDescending { it.week }
 
     fun byTopic(attempts: List<AnswerAttempt>, subjectsByBankAndId: Map<Pair<Long, String>, List<String>>): List<TopicStudyStat> {
         val buckets = mutableMapOf<String, MutableList<AnswerAttempt>>()
