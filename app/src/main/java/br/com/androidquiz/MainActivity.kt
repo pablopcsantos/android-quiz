@@ -1,21 +1,22 @@
 /*
- * Android Quiz
+ * PocketQuiz
  *
- * PT-BR: Aplicativo Android para resolução offline de questões de residência médica
- * com bancos importados pelo usuário. Desenvolvido de forma independente por
- * Pablo Phillipe Cândido dos Santos. Ferramentas de IA generativa foram utilizadas
- * como apoio; concepção, implementação, integração e verificação são de responsabilidade do autor.
+ * PT-BR: Aplicativo Android para estudo e resolução offline de questões de
+ * diferentes áreas, com bancos importados pelo usuário. Desenvolvido de forma
+ * independente por Pablo Phillipe Cândido dos Santos. Ferramentas de IA generativa
+ * foram utilizadas como apoio; concepção, implementação, integração e verificação
+ * são de responsabilidade do autor.
  *
- * EN: Native Android application for offline medical residency exam practice with
- * user-imported question banks. Independently developed by Pablo Phillipe Cândido
- * dos Santos. Generative AI tools assisted development; the author is responsible
- * for design, implementation, integration, and verification.
+ * EN: Native Android app for offline question-based learning across subjects,
+ * with user-imported question banks. Independently developed by Pablo Phillipe
+ * Cândido dos Santos. Generative AI tools assisted development; the author is
+ * responsible for design, implementation, integration, and verification.
  *
- * ES: Aplicación Android para resolver preguntas de exámenes de residencia médica
- * sin conexión, con bancos importados por el usuario. Desarrollada de forma
+ * ES: Aplicación nativa Android para estudiar preguntas de distintas áreas sin
+ * conexión, con bancos importados por el usuario. Desarrollada de forma
  * independiente por Pablo Phillipe Cândido dos Santos. Se utilizaron herramientas
- * de IA generativa como apoyo; el autor es responsable de la concepción,
- * implementación, integración y verificación.
+ * de IA generativa como apoyo; el autor es responsable del diseño, desarrollo,
+ * integración y verificación.
  *
  * Currículo Lattes: http://lattes.cnpq.br/9500873674712528
  */
@@ -63,7 +64,7 @@ import br.com.androidquiz.ui.screens.SessionScreen
 import br.com.androidquiz.ui.screens.SessionSummaryScreen
 import br.com.androidquiz.ui.screens.SettingsScreen
 import br.com.androidquiz.ui.screens.StatsScreen
-import br.com.androidquiz.ui.theme.AndroidQuizTheme
+import br.com.androidquiz.ui.theme.PocketQuizTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -99,7 +100,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            AndroidQuizTheme {
+            PocketQuizTheme {
                 AndroidQuizApp()
             }
         }
@@ -223,7 +224,7 @@ private fun AndroidQuizApp(viewModel: QuizViewModel = viewModel()) {
 
     val topBarTitle = when (state.currentScreen) {
         AppScreen.HOME -> when (state.currentTab) {
-            HomeTab.BANKS -> "Android Quiz"
+            HomeTab.BANKS -> "PocketQuiz"
             HomeTab.STATS -> "Estatísticas"
             HomeTab.FAVORITES -> "Favoritas"
             HomeTab.SETTINGS -> "Configurações"
@@ -380,14 +381,14 @@ private fun AndroidQuizApp(viewModel: QuizViewModel = viewModel()) {
                                     val json = viewModel.buildFullBackupJson()
                                     pendingExportJson = json
                                     val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
-                                    exportDocumentLauncher.launch("android-quiz-backup-$stamp.json")
+                                    exportDocumentLauncher.launch("pocketquiz-backup-$stamp.json")
                                 }
                             },
                             onCopyFullBackupClipboard = {
                                 scope.launch {
                                     val json = viewModel.buildFullBackupJson()
                                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    cm.setPrimaryClip(ClipData.newPlainText("AndroidQuiz Backup", json))
+                                    cm.setPrimaryClip(ClipData.newPlainText("PocketQuiz Backup", json))
                                     snackbarHostState.showSnackbar("Backup JSON copiado para a área de transferência.")
                                 }
                             },
