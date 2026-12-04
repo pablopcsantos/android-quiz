@@ -42,7 +42,7 @@ O [índice dos bancos](bancos-de-questoes/README.md) informa quantidades, imagen
 2. Salve o arquivo `.json` no telefone (por exemplo na pasta Downloads) ou transfira-o de outro dispositivo.
 3. Abra **Configurações → Importação** e toque em **Importar banco JSON do dispositivo**.
 4. Selecione o arquivo no seletor de documentos do Android. Também é possível usar **Colar JSON** para pequenos bancos.
-5. O banco será validado e armazenado no aparelho. Abra-o na lista **Meus bancos** para estudar mesmo em modo avião.
+5. O banco será validado e armazenado no aparelho com **o nome do arquivo JSON importado como título** (incluindo `.json`). Abra-o na lista **Meus bancos** para estudar mesmo em modo avião.
 
 O aplicativo aceita **vários bancos independentes**, sem necessidade de substituir os existentes. Cada nova importação cria uma nova entrada, inclusive se o arquivo já foi importado antes. Para excluir um banco, use a opção de exclusão dentro dele; a operação também remove o progresso associado.
 
