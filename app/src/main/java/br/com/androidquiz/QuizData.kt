@@ -18,9 +18,11 @@ data class QuizQuestion(
     val explanation: String,
     val images: List<String>,
     val id: String = QuestionIdentity.forContent(title, options),
+    val annulled: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
+        put("anulada", annulled)
         put("numero", number)
         put("pergunta", title)
         put("temas", JSONArray(subjects))
@@ -32,12 +34,13 @@ data class QuizQuestion(
 
     fun toPortableJson(): JSONObject = JSONObject().apply {
         put("id", id)
+        put("anulada", annulled)
         put("numero", number)
         put("pergunta", title)
         put("temas", JSONArray(subjects))
         put("tipo", "objetiva")
         put("opcoes", JSONArray(options))
-        put("gabarito", "Opção ${'A' + answer}")
+        put("gabarito", if (annulled) "ANULADA" else "Opção ${'A' + answer}")
         if (explanation.isNotBlank()) put("comentario", explanation)
         if (images.isNotEmpty()) put("imagens", JSONArray(images))
     }
@@ -51,7 +54,8 @@ data class QuizQuestion(
             answer = obj.getInt("gabarito"),
             explanation = QuestionCommentCodec.read(obj),
             images = obj.optJSONArray("imagens")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty(),
-            id = QuestionIdentity.fromImport(obj.optString("id"), obj.getString("pergunta"), obj.getJSONArray("opcoes").let { a -> (0 until a.length()).map(a::getString) })
+            id = QuestionIdentity.fromImport(obj.optString("id"), obj.getString("pergunta"), obj.getJSONArray("opcoes").let { a -> (0 until a.length()).map(a::getString) }),
+            annulled = obj.optBoolean("anulada", false)
         )
     }
 }
@@ -234,8 +238,11 @@ object QuestionParser {
             val subjects = obj.firstArray("temas", "subjects", "topics")?.strings()
                 ?: listOfNotNull(obj.firstText("tema", "assunto", "subject").takeIf(String::isNotEmpty))
             val raw = obj.firstText("gabarito", "resposta", "answer", "correctAnswer")
-            val answer = parseAnswer(raw, options)
-            if (answer !in options.indices) throw BankFormatException("Questão ${i + 1}: gabarito '${raw}' não reconhecido")
+            val annulled = obj.optBoolean("anulada", false) || raw.equals("ANULADA", ignoreCase = true)
+            val answer = if (annulled) -1 else parseAnswer(raw, options)
+            if (!annulled && answer !in options.indices) {
+                throw BankFormatException("Questão ${i + 1}: gabarito '${raw}' não reconhecido")
+            }
             val images = obj.firstArray("imagens", "images")?.strings().orEmpty()
             images.forEach {
                 if (!it.startsWith("data:image/png;base64,") && !it.startsWith("data:image/jpeg;base64,") &&
@@ -260,7 +267,8 @@ object QuestionParser {
                         throw BankFormatException("Questão ${i + 1}: ${e.message}")
                     },
                     images = images,
-                    id = QuestionIdentity.fromImport(obj.optString("id"), prompt, options)
+                    id = QuestionIdentity.fromImport(obj.optString("id"), prompt, options),
+                    annulled = annulled
                 )
             )
         }
@@ -485,6 +493,7 @@ object QuizStatisticsCalculator {
         val bySubject = linkedMapOf<String, Acc>()
         questionsByBank.forEach { (questions, answers) ->
             questions.forEachIndexed { ordinal, question ->
+                if (question.annulled) return@forEachIndexed
                 val subjects = question.subjects.ifEmpty { listOf("Sem tema") }
                 val ans = answers[ordinal]
                 subjects.distinct().forEach { subject ->
