@@ -66,6 +66,7 @@ data class SessionSummaryState(
 
 data class QuizUiState(
     val currentTab: HomeTab = HomeTab.BANKS,
+    val language: AppLanguage = AppLanguage.PORTUGUESE,
     val currentScreen: AppScreen = AppScreen.HOME,
     val banks: List<QuestionBank> = emptyList(),
     val bankSummaries: Map<Long, BankProgressSummary> = emptyMap(),
@@ -99,7 +100,10 @@ data class QuizUiState(
 
 class QuizViewModel(application: Application) : AndroidViewModel(application) {
     private val store = QuizStore(application.applicationContext)
-    private val _uiState = MutableStateFlow(QuizUiState())
+    private val languagePrefs = application.applicationContext.getSharedPreferences("pocketquiz_preferences", Context.MODE_PRIVATE)
+    private val _uiState = MutableStateFlow(
+        QuizUiState(language = AppLanguage.fromCode(languagePrefs.getString("interface_language", "pt")))
+    )
     val uiState: StateFlow<QuizUiState> = _uiState.asStateFlow()
 
     private var timerJob: Job? = null
@@ -230,6 +234,11 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
             try { refreshAllData() }
             catch (error: Exception) { showLocalStorageError(error) }
         }
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        languagePrefs.edit().putString("interface_language", language.code).apply()
+        _uiState.update { it.copy(language = language) }
     }
 
     fun selectTab(tab: HomeTab) {
