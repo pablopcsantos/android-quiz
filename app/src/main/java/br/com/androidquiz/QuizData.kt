@@ -973,12 +973,16 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
                 questions = questionsList,
                 answers = ansList,
                 favorites = favList,
-                examSessions = sessions
+                examSessions = sessions,
+                attempts = attempts(bank.id).map { a -> BackupAttemptEntry(
+                    a.token, a.questionId, a.ordinal, a.selected, a.correct, a.answeredAt, a.elapsedSeconds, a.mode
+                ) },
+                reviewSchedules = reviewSchedules(bank.id)
             )
         }
         return BackupCodec.encodeFullBackup(
             BackupPayload(
-                version = 1,
+                version = 2,
                 exportedAt = System.currentTimeMillis(),
                 banks = bankEntries
             )
@@ -1010,10 +1014,14 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
                     elapsedSeconds = s.elapsedSeconds,
                     completedAt = s.completedAt
                 )
-            }
+            },
+            attempts = attempts(bankId).map { a -> BackupAttemptEntry(
+                a.token, a.questionId, a.ordinal, a.selected, a.correct, a.answeredAt, a.elapsedSeconds, a.mode
+            ) },
+            reviewSchedules = reviewSchedules(bankId)
         )
         return BackupCodec.encodeFullBackup(
-            BackupPayload(version = 1, exportedAt = System.currentTimeMillis(), banks = listOf(entry))
+            BackupPayload(version = 2, exportedAt = System.currentTimeMillis(), banks = listOf(entry))
         )
     }
 
