@@ -22,6 +22,7 @@ import br.com.androidquiz.BankProgressSummary
 import br.com.androidquiz.QuestionBank
 import br.com.androidquiz.QuizUiState
 import br.com.androidquiz.ui.theme.JetBrainsMono
+import br.com.androidquiz.ui.i18n.Text
 import br.com.androidquiz.ui.theme.QuizSemanticColors
 
 @Composable
