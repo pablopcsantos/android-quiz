@@ -6,11 +6,15 @@
 
 > **Offline-first principle:** no account, login, remote server, synchronization, or Internet connection is required for studying. The APK includes **one HRPP 2024 demonstration bank** that loads on first launch if the library is empty. **All other question banks are supplied and imported by the user** from local files. The app does not automatically search for or download question banks.
 
-## App name and existing user data
+## PocketQuiz identity and languages
 
-The public app name is **PocketQuiz**. To preserve upgrades and locally stored banks, the internal Android application ID remains `br.com.androidquiz`; the Kotlin packages, SQLite database `android_quiz.db`, and legacy backup marker `android_quiz_backup_v1` are intentionally unchanged. These internal identifiers are **not the public branding**. New backup filenames use the `pocketquiz-backup-` prefix.
+PocketQuiz has not been released. Its public and internal identities now match: application ID and namespace `br.com.pocketquiz`, local SQLite file `pocketquiz.db`, and JSON backup format `pocketquiz_backup_v1`. No migration of published installations is required. Exported backup filenames use `pocketquiz-backup-`.
 
-**Before updating an APK**, export a JSON backup. A valid in-place update requires the **same signing certificate**, even when the application ID is unchanged. See [signing and data protection](docs/ASSINATURA-E-DADOS.md).
+Imported file names become bank titles **without the extension**; hyphens (`-`) are displayed with spaces (` - `). Bank renaming and deletion are centralized in **Settings → Manage question banks**, with deletion confirmation.
+
+You can select **Portuguese, English or Spanish** in **Settings → Language**. This choice persists across restarts. Imported questions and comments are left in their original language.
+
+To upgrade test builds in place, both APKs need the same signing certificate; see [signing and data protection](docs/ASSINATURA-E-DADOS.md).
 
 ## Implemented features
 
