@@ -318,8 +318,42 @@ fun SessionScreen(
                             )
                             if (question.explanation.isNotBlank()) {
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                                Text("Comentário", style = MaterialTheme.typography.labelLarge)
+                                Text("Explicação", style = MaterialTheme.typography.labelLarge)
                                 Text(question.explanation, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+
+                    // Só mostrar comentários quando o gabarito estiver revelado.
+                    // No simulado, isso acontece na revisão após a entrega.
+                    if (question.comments.isNotEmpty()) {
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            "Comentários",
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.testTag("question_comments")
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        question.comments.forEachIndexed { index, comment ->
+                            OutlinedCard(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp)
+                                    .testTag("question_comment_$index")
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    comment.author?.takeIf { it.isNotBlank() }?.let { author ->
+                                        Text(
+                                            author,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    Text(comment.text, style = MaterialTheme.typography.bodyMedium)
+                                }
                             }
                         }
                     }
