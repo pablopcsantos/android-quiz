@@ -1,0 +1,90 @@
+package br.com.androidquiz
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class StudyProgressTest {
+    private val options = listOf("Primeira", "Segunda", "Terceira")
+
+    @Test fun stableQuestionIdDoesNotDependOnBankOrderOrAnswerKey() {
+        val id = QuestionIdentity.forContent("Como resolver?", options)
+        assertEquals(id, QuestionIdentity.forContent("  Como  resolver?  ", options))
+        assertNotEquals(id, QuestionIdentity.forContent("Outra pergunta?", options))
+        assertNotEquals(id, QuestionIdentity.forContent("Como resolver?", options.reversed()))
+        val first = QuizQuestion(1, "Como resolver?", listOf("Tema"), options, 0, "", emptyList())
+        val correctedKey = first.copy(answer = 2, number = 7)
+        assertEquals(first.id, correctedKey.id)
+        assertEquals(first.id, QuizQuestion.fromStoredJson(first.toJson()).id)
+        assertEquals(first.id, QuestionParser.parse("[${first.toPortableJson()}]").single().id)
+    }
+
+    @Test fun spacedReviewAdvancesOnCorrectAndResetsOnError() {
+        val day = 86_400_000L
+        val a = SpacedRepetition.next(null, true, 0L, "q1")
+        assertEquals(1, a.intervalDays)
+        val b = SpacedRepetition.next(a, true, day, "q1")
+        assertEquals(3, b.intervalDays)
+        val c = SpacedRepetition.next(b, true, 4 * day, "q1")
+        assertEquals(7, c.intervalDays)
+        val wrong = SpacedRepetition.next(c, false, 5 * day, "q1")
+        assertEquals(0, wrong.repetitions)
+        assertEquals(1, wrong.intervalDays)
+        assertEquals(6 * day, wrong.dueAt)
+        val correctAgain = SpacedRepetition.next(wrong, true, 6 * day, "q1")
+        assertEquals(1, correctAgain.intervalDays)
+    }
+
+    @Test fun attemptsProduceDailyAndPerTopicAnalyticsWithoutOverwritingHistory() {
+        val attempts = listOf(
+            AnswerAttempt("a", 1, "q1", 0, 0, false, 0, 12, "STUDY"),
+            AnswerAttempt("b", 1, "q1", 0, 1, true, 1000, 8, "STUDY"),
+            AnswerAttempt("c", 1, "q2", 1, 1, true, 2000, 10, "TIMED_EXAM")
+        )
+        val daily = StudyHistoryAnalytics.daily(attempts)
+        assertEquals(1, daily.size)
+        assertEquals(3, daily.single().attempts)
+        assertEquals(2, daily.single().correct)
+        assertEquals(10, daily.single().averageSeconds)
+        val topics = StudyHistoryAnalytics.byTopic(attempts, mapOf(
+            (1L to 0) to listOf("Pediatria", "Medicina"),
+            (1L to 1) to listOf("Medicina")
+        ))
+        assertEquals(2, topics.size)
+        assertEquals(3, topics.first { it.subject == "Medicina" }.attempts)
+        assertEquals(2, topics.first { it.subject == "Pediatria" }.attempts)
+    }
+
+    @Test fun backupVersion2CarriesIdentityAttemptsAndSchedules() {
+        val question = QuizQuestion(8, "Pergunta", listOf("Matemática"), options, 1, "Comentário", emptyList())
+        val id = question.id
+        val bank = BackupBankEntry("Banco", 5, listOf(question),
+            listOf(BackupAnswerEntry(0, 1, true)), listOf(0), emptyList(),
+            attempts = listOf(BackupAttemptEntry("attempt-1", id, 0, 1, true, 100L, 9, "STUDY")),
+            reviewSchedules = listOf(ReviewSchedule(id, 1, 1, 86_400_100L, 100L))
+        )
+        val backup = BackupCodec.encodeFullBackup(BackupPayload(2, 200, listOf(bank)))
+        val restored = BackupCodec.decodeFullBackup(backup)
+        assertEquals(id, restored.banks.single().questions.single().id)
+        assertEquals(9, restored.banks.single().attempts.single().elapsedSeconds)
+        assertEquals(1, restored.banks.single().reviewSchedules.single().intervalDays)
+    }
+
+    @Test fun annulledQuestionsCanBeImportedAndExportedWithoutInventedAnswer() {
+        val q = QuestionParser.parse(
+            """[{"numero":2,"pergunta":"Anulada","opcoes":["A","B"],"gabarito":"ANULADA","comentario":"Questão cancelada"}]"""
+        ).single()
+        assertTrue(q.annulled)
+        assertEquals(-1, q.answer)
+        val exported = QuestionParser.parse(BackupCodec.encodeQuestionsOnly(listOf(q))).single()
+        assertTrue(exported.annulled)
+        assertEquals(-1, exported.answer)
+        assertEquals("Questão cancelada", exported.explanation)
+        val valid = QuestionParser.parse(
+            """[{"pergunta":"Válida","opcoes":["A","B"],"gabarito":"B"}]"""
+        ).single()
+        assertFalse(valid.annulled)
+    }
+}
