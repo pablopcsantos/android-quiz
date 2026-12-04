@@ -96,7 +96,7 @@ fun StatsScreen(
                     )
                     state.banks.forEach { bank ->
                         DropdownMenuItem(
-                            text = { Text(bank.name) },
+                            text = { Text(bank.name, translate = false) },
                             onClick = {
                                 onSelectBankFilter(bank.id)
                                 bankMenuExpanded = false
@@ -295,7 +295,7 @@ fun StatsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(exam.bankName, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(exam.bankName, translate = false, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 "${exam.correctCount}/${exam.totalQuestions} acertos · ${formatSeconds(exam.elapsedSeconds)} · ${dateFormatter.format(Date(exam.completedAt))}",
                                 style = MaterialTheme.typography.bodySmall,
