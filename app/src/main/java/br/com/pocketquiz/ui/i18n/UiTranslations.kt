@@ -1,6 +1,6 @@
-package br.com.androidquiz.ui.i18n
+package br.com.pocketquiz.ui.i18n
 
-import br.com.androidquiz.AppLanguage
+import br.com.pocketquiz.AppLanguage
 
 /** Translates only known UI strings. User-provided question content is not machine-translated. */
 object UiTranslations {

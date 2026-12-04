@@ -1,4 +1,4 @@
-package br.com.androidquiz.ui.i18n
+package br.com.pocketquiz.ui.i18n
 
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text as MaterialText
@@ -15,7 +15,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
-import br.com.androidquiz.AppLanguage
+import br.com.pocketquiz.AppLanguage
 
 val LocalAppLanguage = compositionLocalOf { AppLanguage.PORTUGUESE }
 

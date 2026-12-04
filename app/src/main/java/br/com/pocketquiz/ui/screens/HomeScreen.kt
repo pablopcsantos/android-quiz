@@ -1,4 +1,4 @@
-package br.com.androidquiz.ui.screens
+package br.com.pocketquiz.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,12 +18,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import br.com.androidquiz.BankProgressSummary
-import br.com.androidquiz.QuestionBank
-import br.com.androidquiz.QuizUiState
-import br.com.androidquiz.ui.theme.JetBrainsMono
-import br.com.androidquiz.ui.i18n.Text
-import br.com.androidquiz.ui.theme.QuizSemanticColors
+import br.com.pocketquiz.BankProgressSummary
+import br.com.pocketquiz.QuestionBank
+import br.com.pocketquiz.QuizUiState
+import br.com.pocketquiz.ui.theme.JetBrainsMono
+import br.com.pocketquiz.ui.i18n.Text
+import br.com.pocketquiz.ui.theme.QuizSemanticColors
 
 @Composable
 fun BanksHomeContent(

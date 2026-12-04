@@ -1,4 +1,4 @@
-package br.com.androidquiz.ui.screens
+package br.com.pocketquiz.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import br.com.androidquiz.ui.i18n.Text
+import br.com.pocketquiz.ui.i18n.Text
 
 @Composable
 fun RenameBankDialog(

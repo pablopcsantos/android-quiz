@@ -1,4 +1,4 @@
-package br.com.androidquiz.ui.screens
+package br.com.pocketquiz.ui.screens
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -24,13 +24,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import br.com.androidquiz.QuestionFilter
-import br.com.androidquiz.QuizUiState
-import br.com.androidquiz.SessionQuestion
-import br.com.androidquiz.StudyMode
-import br.com.androidquiz.ui.theme.JetBrainsMono
-import br.com.androidquiz.ui.i18n.Text
-import br.com.androidquiz.ui.theme.QuizSemanticColors
+import br.com.pocketquiz.QuestionFilter
+import br.com.pocketquiz.QuizUiState
+import br.com.pocketquiz.SessionQuestion
+import br.com.pocketquiz.StudyMode
+import br.com.pocketquiz.ui.theme.JetBrainsMono
+import br.com.pocketquiz.ui.i18n.Text
+import br.com.pocketquiz.ui.theme.QuizSemanticColors
 import kotlin.math.ceil
 
 @OptIn(ExperimentalMaterial3Api::class)
