@@ -87,6 +87,7 @@ data class QuizUiState(
     val examHistory: List<ExamSessionRecord> = emptyList(),
     val allFavorites: List<FavoriteQuestionItem> = emptyList(),
     val dailyHistory: List<DailyStudyStat> = emptyList(),
+    val weeklyHistory: List<WeeklyStudyStat> = emptyList(),
     val topicHistory: List<TopicStudyStat> = emptyList(),
     val reviewDueOrdinals: Map<Long, Set<Int>> = emptyMap(),
     val loadingBanks: Boolean = true,
@@ -195,7 +196,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
             }
             val due = banks.associate { bank -> bank.id to store.dueReviewOrdinals(bank.id) }
             Triple(
-                StudyHistoryAnalytics.daily(all),
+                StudyHistoryAnalytics.daily(all) to StudyHistoryAnalytics.weekly(all),
                 StudyHistoryAnalytics.byTopic(all, subjectsByIdentity),
                 due
             )
@@ -212,7 +213,8 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                 bankQuestions = if (snapshot.second.third != null) snapshot.third.first else it.bankQuestions,
                 bankAnswers = if (snapshot.second.third != null) snapshot.third.second else it.bankAnswers,
                 bankFavorites = if (snapshot.second.third != null) snapshot.third.third else it.bankFavorites,
-                dailyHistory = history.first,
+                dailyHistory = history.first.first,
+                weeklyHistory = history.first.second,
                 topicHistory = history.second,
                 reviewDueOrdinals = history.third,
                 loadingBanks = false,
