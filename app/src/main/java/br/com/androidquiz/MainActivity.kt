@@ -276,6 +276,7 @@ private fun AndroidQuizApp(viewModel: QuizViewModel = viewModel()) {
                         HomeTab.BANKS -> BanksHomeContent(
                             state = state,
                             onOpenBank = { viewModel.openBank(it) },
+                            onRenameBank = { bank, newName -> viewModel.renameBank(bank.id, newName) },
                             onDeleteBank = { viewModel.removeBank(it) },
                             onGoToSettings = { viewModel.selectTab(HomeTab.SETTINGS) }
                         )
@@ -397,6 +398,10 @@ private fun AndroidQuizApp(viewModel: QuizViewModel = viewModel()) {
                                     val suffix = if (includeProgress) "completo" else "questoes"
                                     exportDocumentLauncher.launch("$safeName-$suffix.json")
                                 }
+                            },
+                            onRenameBank = { newName ->
+                                val bank = state.selectedBank ?: return@BankDetailScreen
+                                viewModel.renameBank(bank.id, newName)
                             },
                             onDeleteBank = { viewModel.removeSelectedBank() }
                         )

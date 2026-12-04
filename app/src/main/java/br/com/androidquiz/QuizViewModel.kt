@@ -612,6 +612,49 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun renameBank(bankId: Long, newName: String) {
+        val cleanName = newName.trim().take(200)
+        if (cleanName.isEmpty()) {
+            _uiState.update {
+                it.copy(
+                    message = "O título do banco não pode ficar vazio.",
+                    isErrorMessage = true
+                )
+            }
+            return
+        }
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                store.renameBank(bankId, cleanName)
+            }
+            _uiState.update { state ->
+                val updatedSelected = if (state.selectedBank?.id == bankId) {
+                    state.selectedBank.copy(name = cleanName)
+                } else {
+                    state.selectedBank
+                }
+                val updatedSession = if (state.activeSession?.bankId == bankId) {
+                    state.activeSession.copy(bankName = cleanName)
+                } else {
+                    state.activeSession
+                }
+                val updatedSummary = if (state.sessionSummary?.bankId == bankId) {
+                    state.sessionSummary.copy(bankName = cleanName)
+                } else {
+                    state.sessionSummary
+                }
+                state.copy(
+                    selectedBank = updatedSelected,
+                    activeSession = updatedSession,
+                    sessionSummary = updatedSummary,
+                    message = "Banco renomeado para '$cleanName'.",
+                    isErrorMessage = false
+                )
+            }
+            refreshAllData()
+        }
+    }
+
     fun removeSelectedBank() {
         val bank = _uiState.value.selectedBank ?: return
         removeBank(bank)

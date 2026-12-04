@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Shuffle
@@ -48,10 +49,12 @@ fun BankDetailScreen(
     onOpenQuestionAt: (List<SessionQuestion>, Int, StudyMode) -> Unit,
     onToggleFavorite: (Int) -> Unit,
     onExportBank: (includeProgress: Boolean) -> Unit,
+    onRenameBank: (String) -> Unit,
     onDeleteBank: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val bank = state.selectedBank ?: return
+    var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
     var topicDropdownExpanded by remember { mutableStateOf(false) }
@@ -85,7 +88,26 @@ fun BankDetailScreen(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(bank.name, style = MaterialTheme.typography.headlineSmall)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = bank.name,
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(
+                        onClick = { renaming = true },
+                        modifier = Modifier.testTag("rename_bank_button")
+                    ) {
+                        Icon(
+                            Icons.Filled.Edit,
+                            contentDescription = "Renomear ${bank.name}",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
                 Text(
                     "${state.bankQuestions.size} questões · $correctCount acertos · $wrongCount erros · ${state.bankFavorites.size} favoritas",
                     style = MaterialTheme.typography.bodyMedium,
@@ -424,22 +446,25 @@ fun BankDetailScreen(
         Spacer(Modifier.height(24.dp))
     }
 
+    if (renaming) {
+        RenameBankDialog(
+            currentName = bank.name,
+            onDismiss = { renaming = false },
+            onConfirm = { newName ->
+                renaming = false
+                onRenameBank(newName)
+            }
+        )
+    }
+
     if (deleting) {
-        AlertDialog(
-            onDismissRequest = { deleting = false },
-            title = { Text("Excluir ${bank.name}?") },
-            text = { Text("As questões, respostas, favoritos e simulados deste banco serão apagados permanentemente.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        deleting = false
-                        onDeleteBank()
-                    },
-                    modifier = Modifier.testTag("confirm_delete_button")
-                ) { Text("Excluir") }
-            },
-            dismissButton = {
-                TextButton(onClick = { deleting = false }) { Text("Cancelar") }
+        DeleteBankDialog(
+            bankName = bank.name,
+            confirmTestTag = "confirm_delete_button",
+            onDismiss = { deleting = false },
+            onConfirm = {
+                deleting = false
+                onDeleteBank()
             }
         )
     }

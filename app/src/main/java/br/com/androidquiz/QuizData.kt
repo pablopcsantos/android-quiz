@@ -678,6 +678,26 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
         return QuizStatisticsCalculator.computeSpecialtyStats(data)
     }
 
+    fun renameBank(id: Long, newName: String) {
+        val cleanName = newName.trim().take(200)
+        require(cleanName.isNotEmpty()) { "O título do banco não pode ficar vazio" }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val bankValues = ContentValues().apply {
+                put("name", cleanName)
+            }
+            db.update("banks", bankValues, "id=?", arrayOf(id.toString()))
+            val examValues = ContentValues().apply {
+                put("bank_name", cleanName)
+            }
+            db.update("exam_sessions", examValues, "bank_id=?", arrayOf(id.toString()))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun removeBank(id: Long) {
         writableDatabase.beginTransaction()
         try {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -29,11 +30,13 @@ import br.com.androidquiz.ui.theme.QuizSemanticColors
 fun BanksHomeContent(
     state: QuizUiState,
     onOpenBank: (QuestionBank) -> Unit,
+    onRenameBank: (QuestionBank, String) -> Unit,
     onDeleteBank: (QuestionBank) -> Unit,
     onGoToSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var bankToDelete by remember { mutableStateOf<QuestionBank?>(null) }
+    var bankToRename by remember { mutableStateOf<QuestionBank?>(null) }
 
     val totalQuestions = remember(state.banks) { state.banks.sumOf { it.count } }
     val totalAnswered = remember(state.bankSummaries) { state.bankSummaries.values.sumOf { it.answeredCount } }
@@ -201,44 +204,15 @@ fun BanksHomeContent(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            if (summary.favoriteCount > 0) {
-                                Surface(
-                                    shape = MaterialTheme.shapes.small,
-                                    color = MaterialTheme.colorScheme.surfaceVariant
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            Icons.Filled.Star,
-                                            contentDescription = "Favoritas",
-                                            tint = QuizSemanticColors.favoriteGold,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(
-                                            "${summary.favoriteCount}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontFamily = JetBrainsMono
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.width(6.dp))
-                            }
-                            if (bankAcc != null) {
-                                Surface(
-                                    shape = MaterialTheme.shapes.small,
-                                    color = MaterialTheme.colorScheme.secondaryContainer
-                                ) {
-                                    Text(
-                                        "$bankAcc%",
-                                        fontFamily = JetBrainsMono,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
+                            IconButton(
+                                onClick = { bankToRename = entry },
+                                modifier = Modifier.testTag("rename_bank_card_${entry.id}")
+                            ) {
+                                Icon(
+                                    Icons.Filled.Edit,
+                                    contentDescription = "Renomear ${entry.name}",
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
                             }
                             IconButton(
                                 onClick = { bankToDelete = entry },
@@ -257,6 +231,52 @@ fun BanksHomeContent(
                             )
                         }
 
+                        if (summary.favoriteCount > 0 || bankAcc != null) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (summary.favoriteCount > 0) {
+                                    Surface(
+                                        shape = MaterialTheme.shapes.small,
+                                        color = MaterialTheme.colorScheme.surfaceVariant
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                Icons.Filled.Star,
+                                                contentDescription = "Favoritas",
+                                                tint = QuizSemanticColors.favoriteGold,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(
+                                                "${summary.favoriteCount}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontFamily = JetBrainsMono
+                                            )
+                                        }
+                                    }
+                                }
+                                if (bankAcc != null) {
+                                    Surface(
+                                        shape = MaterialTheme.shapes.small,
+                                        color = MaterialTheme.colorScheme.secondaryContainer
+                                    ) {
+                                        Text(
+                                            "$bankAcc% de acerto",
+                                            fontFamily = JetBrainsMono,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
                         LinearProgressIndicator(
                             progress = { progress },
                             modifier = Modifier
@@ -270,23 +290,27 @@ fun BanksHomeContent(
         }
     }
 
+    val targetRename = bankToRename
+    if (targetRename != null) {
+        RenameBankDialog(
+            currentName = targetRename.name,
+            onDismiss = { bankToRename = null },
+            onConfirm = { newName ->
+                bankToRename = null
+                onRenameBank(targetRename, newName)
+            }
+        )
+    }
+
     val targetDelete = bankToDelete
     if (targetDelete != null) {
-        AlertDialog(
-            onDismissRequest = { bankToDelete = null },
-            title = { Text("Excluir ${targetDelete.name}?") },
-            text = { Text("As questões, respostas, favoritos e simulados deste banco serão apagados permanentemente.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        bankToDelete = null
-                        onDeleteBank(targetDelete)
-                    },
-                    modifier = Modifier.testTag("confirm_delete_home_bank_button")
-                ) { Text("Excluir") }
-            },
-            dismissButton = {
-                TextButton(onClick = { bankToDelete = null }) { Text("Cancelar") }
+        DeleteBankDialog(
+            bankName = targetDelete.name,
+            confirmTestTag = "confirm_delete_home_bank_button",
+            onDismiss = { bankToDelete = null },
+            onConfirm = {
+                bankToDelete = null
+                onDeleteBank(targetDelete)
             }
         )
     }
