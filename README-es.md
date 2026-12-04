@@ -34,6 +34,18 @@ El directorio [**bancos-de-questoes/**](bancos-de-questoes/) contiene **15 banco
 
 El [catálogo de bancos](bancos-de-questoes/README.md) detalla cantidades, imágenes/comentarios, preguntas anuladas y posibles duplicados. Obtener archivos puede requerir Internet, pero **importar archivos ya guardados en el dispositivo y utilizarlos después no lo requiere**.
 
+## Historial de respuestas, revisión espaciada y protección de datos
+
+La aplicación registra **cada intento de respuesta** (fecha, alternativa, acierto, modo y tiempo) sin sobrescribir los intentos anteriores. Las **Estadísticas** incluyen evolución diaria y tiempo promedio por tema. El filtro **Revisões de hoje** reúne las preguntas pendientes de revisión. Los aciertos siguen intervalos progresivos de 1, 3, 7, 14, 30, 60 y 120 días; los errores reinician el intervalo.
+
+Cada pregunta tiene una identidad estable basada en su enunciado y alternativas, o en un `id` válido proporcionado por el banco. Los cambios de orden no afectan esa identidad. Las preguntas con `"anulada": true` o gabarito `"ANULADA"` se conservan, pero quedan fuera de las sesiones puntuadas.
+
+Las copias JSON completas ahora incluyen intentos e intervalos de revisión. Al restaurar, los bancos **con el mismo nombre y exactamente las mismas preguntas** pueden fusionar el progreso sin eliminar los datos anteriores, incluso con un orden diferente. Los demás bancos se importan por separado. Se siguen aceptando copias antiguas; no se trata de sincronización en la nube.
+
+**Protección de datos:** Volver no elimina bancos. No desinstales la aplicación ni borres sus datos para actualizarla sin exportar antes una copia. Los APKs con firmas distintas no se actualizan sin riesgos. La firma estable de pruebas requiere configurar secretos del repositorio.
+
+Consulta [protección y firma de APK](docs/ASSINATURA-E-DADOS.md) y el [ROADMAP de prioridades medias](ROADMAP.md). No se inventa el historial anterior a esta versión.
+
 ## Importación de bancos propios
 
 1. Obtén un archivo JSON de una fuente que permita utilizarlo; puedes descargarlo previamente o transferirlo desde un ordenador.
