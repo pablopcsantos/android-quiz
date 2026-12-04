@@ -41,7 +41,7 @@
 2. Os bancos antigos sem ID e com `gabarito` textual ou `comentario` opcional continuarão importáveis.
 3. Questões anuladas devem ser preservadas sem fabricar resposta, excluídas de simulações pontuadas.
 4. Backups de versões anteriores continuam restauráveis.
-5. Não empacotar bancos adicionais no APK; manter o banco de exemplo enquanto a troca da identidade visual não tiver sido aprovada.
+5. Não empacotar bancos adicionais no APK; manter o banco de exemplo mesmo após a adoção do nome PocketQuiz, até eventual mudança de demonstração previamente aprovada.
 6. Alterar o nome do aplicativo, seu `applicationId`, assinatura ou canal de distribuição **exige plano de migração de dados**. Mudar o `applicationId` cria outra instalação e pode fazer o usuário pensar que perdeu seus bancos.
 
 ## Validação de cada versão
@@ -54,4 +54,4 @@
 
 ## Identidade visual e terminologia
 
-A denominação **Android Quiz** permanece provisória até escolha expressa do novo nome. Substituir futuramente rótulos específicos (por exemplo "especialidade") por **área/assunto** sem reclassificar silenciosamente os temas dos bancos importados. Revisar os READMEs traduzidos e manter os bancos de exemplo intactos.
+**PocketQuiz** é o nome adotado para o aplicativo, com posicionamento genérico para diferentes áreas do conhecimento. O nome mostrado ao usuário, os READMEs e o artefato de compilação foram atualizados. **O `applicationId` `br.com.androidquiz`, os pacotes Kotlin, o SQLite `android_quiz.db` e o identificador dos backups anteriores permanecem inalterados para proteger os dados existentes.** Qualquer migração futura desses identificadores exigirá estratégia específica de preservação de dados. Os bancos de exemplo foram mantidos.
