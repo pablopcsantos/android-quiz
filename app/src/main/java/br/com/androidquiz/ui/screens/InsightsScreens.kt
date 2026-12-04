@@ -233,6 +233,27 @@ fun StatsScreen(
             }
         }
 
+        if (state.weeklyHistory.isNotEmpty()) {
+            item {
+                Text("Evolução semanal", style = MaterialTheme.typography.titleMedium)
+            }
+            items(state.weeklyHistory.take(8), key = { "week_${it.week}" }) { week ->
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(week.week, fontWeight = FontWeight.SemiBold)
+                        Text("${week.attempts} tentativas · ${week.correct} acertos · ${week.accuracyPercent}%")
+                        LinearProgressIndicator(
+                            progress = { week.accuracyPercent / 100f },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        }
+
         if (state.topicHistory.isNotEmpty()) {
             item {
                 Text("Tentativas e tempo por assunto", style = MaterialTheme.typography.titleMedium)
