@@ -79,7 +79,6 @@ data class QuizUiState(
     val specialtyStats: List<SpecialtyStat> = emptyList(),
     val examHistory: List<ExamSessionRecord> = emptyList(),
     val allFavorites: List<FavoriteQuestionItem> = emptyList(),
-    val bundledTestBanks: List<BundledTestBank> = emptyList(),
     val importing: Boolean = false,
     val message: String? = null,
     val isErrorMessage: Boolean = false,
@@ -87,9 +86,7 @@ data class QuizUiState(
 
 class QuizViewModel(application: Application) : AndroidViewModel(application) {
     private val store = QuizStore(application.applicationContext)
-    private val _uiState = MutableStateFlow(
-        QuizUiState(bundledTestBanks = TestBankAssets.listAvailable(application.applicationContext))
-    )
+    private val _uiState = MutableStateFlow(QuizUiState())
     val uiState: StateFlow<QuizUiState> = _uiState.asStateFlow()
 
     private var timerJob: Job? = null
@@ -596,38 +593,6 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _uiState.update { it.copy(statsBankFilterId = bankId) }
             refreshAllData()
-        }
-    }
-
-    fun importBundledBank(asset: BundledTestBank) {
-        val context = getApplication<Application>().applicationContext
-        viewModelScope.launch {
-            if (_uiState.value.importing) return@launch
-            _uiState.update { it.copy(importing = true, message = null) }
-            try {
-                val count = withContext(Dispatchers.IO) {
-                    val text = TestBankAssets.readText(context, asset.assetPath)
-                    val parsed = QuestionParser.parse(text)
-                    store.importBank(asset.displayName, parsed)
-                    parsed.size
-                }
-                refreshAllData()
-                _uiState.update {
-                    it.copy(
-                        message = "Importadas $count questões de ${asset.displayName}.",
-                        isErrorMessage = false
-                    )
-                }
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        message = "Erro ao carregar banco de teste: ${e.message}",
-                        isErrorMessage = true
-                    )
-                }
-            } finally {
-                _uiState.update { it.copy(importing = false) }
-            }
         }
     }
 
