@@ -54,4 +54,4 @@
 
 ## Identidade visual e terminologia
 
-**PocketQuiz** é o nome adotado para o aplicativo, com posicionamento genérico para diferentes áreas do conhecimento. O nome mostrado ao usuário, os READMEs e o artefato de compilação foram atualizados. **O `applicationId` `br.com.androidquiz`, os pacotes Kotlin, o SQLite `android_quiz.db` e o identificador dos backups anteriores permanecem inalterados para proteger os dados existentes.** Qualquer migração futura desses identificadores exigirá estratégia específica de preservação de dados. Os bancos de exemplo foram mantidos.
+A identidade pública **PocketQuiz** e os identificadores técnicos `br.com.pocketquiz` / `pocketquiz.db` estão padronizados antes do lançamento. A interface é configurável em português, inglês ou espanhol; a tradução abrange os comandos do app, não os conteúdos importados. As ações de gerenciamento de bancos são centralizadas em Configurações, sem botões de exclusão nos cards de estudo.
