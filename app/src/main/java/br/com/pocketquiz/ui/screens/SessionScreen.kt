@@ -1,6 +1,7 @@
 package br.com.pocketquiz.ui.screens
 
 import br.com.pocketquiz.ui.i18n.Text
+import br.com.pocketquiz.ui.i18n.uiString
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.animation.AnimatedVisibility
@@ -145,7 +146,7 @@ fun SessionScreen(
                             ) {
                                 Icon(
                                     Icons.Filled.Timer,
-                                    contentDescription = "Cronômetro",
+                                    contentDescription = uiString("Cronômetro"),
                                     modifier = Modifier.size(15.dp),
                                     tint = when {
                                         isCritical -> MaterialTheme.colorScheme.error
@@ -209,7 +210,7 @@ fun SessionScreen(
                 ) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
-                        contentDescription = if (isFavorite) "Remover favorito" else "Favoritar questão",
+                        contentDescription = uiString(if (isFavorite) "Remover favorito" else "Favoritar questão"),
                         tint = if (isFavorite) QuizSemanticColors.favoriteGold else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -365,7 +366,7 @@ fun SessionScreen(
                         .minimumInteractiveComponentSize()
                         .testTag("prev_question_button")
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Anterior")
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = uiString("Anterior"))
                 }
 
                 when {
@@ -427,7 +428,7 @@ fun SessionScreen(
                                     .minimumInteractiveComponentSize()
                                     .testTag("skip_question_button")
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Próxima")
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = uiString("Próxima"))
                             }
                         }
                     }
@@ -614,7 +615,7 @@ fun SessionScreen(
                         .align(Alignment.TopEnd)
                         .statusBarsPadding()
                 ) {
-                    Icon(Icons.Filled.Close, contentDescription = "Fechar imagem", tint = MaterialTheme.colorScheme.onPrimary)
+                    Icon(Icons.Filled.Close, contentDescription = uiString("Fechar imagem"), tint = MaterialTheme.colorScheme.onPrimary)
                 }
             }
         }
@@ -800,7 +801,7 @@ fun QuestionImage(
         Spacer(Modifier.height(12.dp))
         Image(
             bitmap = bitmap,
-            contentDescription = "Imagem da questão",
+            contentDescription = uiString("Imagem da questão"),
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (zoomed) Modifier.fillMaxHeight(0.85f) else Modifier.heightIn(max = 320.dp))
