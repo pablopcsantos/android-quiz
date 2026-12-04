@@ -324,7 +324,7 @@ fun SessionScreen(
                                     style = MaterialTheme.typography.labelLarge,
                                     modifier = Modifier.testTag("question_comment")
                                 )
-                                Text(question.explanation, style = MaterialTheme.typography.bodyMedium)
+                                Text(question.explanation, translate = false, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
