@@ -56,7 +56,7 @@ class ImportFormatTest {
         val q = QuestionParser.parse(
             """[{"pergunta":"P","opcoes":["A","B"],"gabarito":"A","explicacao":"Fundamento","comentarios":[{"texto":"Nota extra","professor":"Professor B"}]}]"""
         ).single()
-        assertEquals("Professor B: Nota extra\\n\\nFundamento", q.explanation)
+        assertEquals("Professor B: Nota extra\n\nFundamento", q.explanation)
     }
 
     @Test fun invalidCommentIsRejected() {
