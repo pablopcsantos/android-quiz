@@ -9,7 +9,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Quiz
-import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,7 +20,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.androidquiz.BankProgressSummary
-import br.com.androidquiz.BundledTestBank
 import br.com.androidquiz.QuestionBank
 import br.com.androidquiz.QuizUiState
 import br.com.androidquiz.ui.theme.JetBrainsMono
@@ -31,12 +29,10 @@ import br.com.androidquiz.ui.theme.QuizSemanticColors
 fun BanksHomeContent(
     state: QuizUiState,
     onOpenDevicePicker: () -> Unit,
-    onImportBundledBank: (BundledTestBank) -> Unit,
     onImportPastedJson: (name: String, json: String, onSuccess: () -> Unit, onError: (String) -> Unit) -> Unit,
     onOpenBank: (QuestionBank) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showTestBanksDialog by remember { mutableStateOf(false) }
     var showPasteJsonDialog by remember { mutableStateOf(false) }
     var pasteBankName by remember { mutableStateOf("") }
     var pasteJsonText by remember { mutableStateOf("") }
@@ -149,20 +145,6 @@ fun BanksHomeContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (state.bundledTestBanks.isNotEmpty()) {
-                    OutlinedButton(
-                        onClick = { showTestBanksDialog = true },
-                        enabled = !state.importing,
-                        modifier = Modifier
-                            .weight(1f)
-                            .minimumInteractiveComponentSize()
-                            .testTag("import_test_bank_button")
-                    ) {
-                        Icon(Icons.Filled.Science, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Banco de teste", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
                 OutlinedButton(
                     onClick = {
                         pasteError = null
@@ -210,7 +192,7 @@ fun BanksHomeContent(
                         )
                         Text("Nenhum banco importado", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Selecione um arquivo .json do aparelho, carregue um banco de teste ou cole um JSON acima.",
+                            "Selecione um arquivo .json do aparelho ou cole um JSON para importar o seu próprio banco.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -308,40 +290,6 @@ fun BanksHomeContent(
                 }
             }
         }
-    }
-
-    if (showTestBanksDialog) {
-        AlertDialog(
-            onDismissRequest = { showTestBanksDialog = false },
-            title = { Text("Carregar banco de teste") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "Escolha um banco incluído para testar no simulador:",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    state.bundledTestBanks.forEach { item ->
-                        OutlinedCard(
-                            onClick = {
-                                showTestBanksDialog = false
-                                onImportBundledBank(item)
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("bundled_bank_${item.assetPath}")
-                        ) {
-                            Column(Modifier.padding(12.dp)) {
-                                Text(item.displayName, fontWeight = FontWeight.SemiBold)
-                                Text(item.subtitle, style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showTestBanksDialog = false }) { Text("Fechar") }
-            }
-        )
     }
 
     if (showPasteJsonDialog) {
