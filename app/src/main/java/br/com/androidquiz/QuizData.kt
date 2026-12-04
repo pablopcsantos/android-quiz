@@ -102,6 +102,16 @@ data class FavoriteQuestionItem(
 )
 
 data class BackupAnswerEntry(val ordinal: Int, val selected: Int, val correct: Boolean)
+data class BackupAttemptEntry(
+    val token: String,
+    val questionId: String,
+    val ordinal: Int,
+    val selected: Int,
+    val correct: Boolean,
+    val answeredAt: Long,
+    val elapsedSeconds: Int,
+    val mode: String,
+)
 
 data class BackupExamEntry(
     val totalQuestions: Int,
@@ -119,6 +129,8 @@ data class BackupBankEntry(
     val answers: List<BackupAnswerEntry>,
     val favorites: List<Int>,
     val examSessions: List<BackupExamEntry>,
+    val attempts: List<BackupAttemptEntry> = emptyList(),
+    val reviewSchedules: List<ReviewSchedule> = emptyList(),
 )
 
 data class BackupPayload(
@@ -133,6 +145,8 @@ data class BackupRestoreResult(
     val answersRestored: Int,
     val favoritesRestored: Int,
     val examSessionsRestored: Int,
+    val banksMerged: Int = 0,
+    val attemptsRestored: Int = 0,
 )
 
 class BankFormatException(message: String) : IllegalArgumentException(message)
@@ -296,6 +310,31 @@ object BackupCodec {
                 })
             }
 
+            val attemptsJson = JSONArray()
+            bank.attempts.forEach { attempt ->
+                attemptsJson.put(JSONObject().apply {
+                    put("token", attempt.token)
+                    put("questionId", attempt.questionId)
+                    put("ordinal", attempt.ordinal)
+                    put("selected", attempt.selected)
+                    put("correct", attempt.correct)
+                    put("answeredAt", attempt.answeredAt)
+                    put("elapsedSeconds", attempt.elapsedSeconds)
+                    put("mode", attempt.mode)
+                })
+            }
+
+            val schedulesJson = JSONArray()
+            bank.reviewSchedules.forEach { schedule ->
+                schedulesJson.put(JSONObject().apply {
+                    put("questionId", schedule.questionId)
+                    put("repetitions", schedule.repetitions)
+                    put("intervalDays", schedule.intervalDays)
+                    put("dueAt", schedule.dueAt)
+                    put("lastAnsweredAt", schedule.lastAnsweredAt)
+                })
+            }
+
             banksJson.put(JSONObject().apply {
                 put("name", bank.name)
                 put("createdAt", bank.createdAt)
@@ -303,6 +342,8 @@ object BackupCodec {
                 put("answers", answersJson)
                 put("favorites", favoritesJson)
                 put("examSessions", sessionsJson)
+                put("attempts", attemptsJson)
+                put("reviewSchedules", schedulesJson)
             })
         }
         return JSONObject().apply {
@@ -371,6 +412,35 @@ object BackupCodec {
                 )
             }
 
+            val knownIds = questions.map { it.id }.toSet()
+            val attemptsArray = bankObj.optJSONArray("attempts") ?: JSONArray()
+            val attempts = mutableListOf<BackupAttemptEntry>()
+            for (j in 0 until attemptsArray.length()) {
+                val a = attemptsArray.optJSONObject(j) ?: continue
+                val ordinal = a.optInt("ordinal", -1)
+                if (ordinal !in questions.indices) continue
+                val questionId = a.optString("questionId", questions[ordinal].id)
+                val selected = a.optInt("selected", -1)
+                if (questionId !in knownIds || selected !in questions[ordinal].options.indices) continue
+                val token = a.optString("token").takeIf { it.isNotBlank() } ?: continue
+                attempts.add(BackupAttemptEntry(token, questionId, ordinal, selected,
+                    a.optBoolean("correct", selected == questions[ordinal].answer),
+                    a.optLong("answeredAt", 0L), a.optInt("elapsedSeconds", 0).coerceAtLeast(0),
+                    a.optString("mode", "STUDY")
+                ))
+            }
+
+            val schedulesArray = bankObj.optJSONArray("reviewSchedules") ?: JSONArray()
+            val schedules = mutableListOf<ReviewSchedule>()
+            for (j in 0 until schedulesArray.length()) {
+                val s = schedulesArray.optJSONObject(j) ?: continue
+                val questionId = s.optString("questionId")
+                if (questionId !in knownIds) continue
+                schedules.add(ReviewSchedule(questionId,
+                    s.optInt("repetitions", 0), s.optInt("intervalDays", 1),
+                    s.optLong("dueAt", 0), s.optLong("lastAnsweredAt", 0)))
+            }
+
             banks.add(
                 BackupBankEntry(
                     name = name,
@@ -378,7 +448,9 @@ object BackupCodec {
                     questions = questions,
                     answers = answers,
                     favorites = favorites.distinct(),
-                    examSessions = examSessions
+                    examSessions = examSessions,
+                    attempts = attempts,
+                    reviewSchedules = schedules
                 )
             )
         }
