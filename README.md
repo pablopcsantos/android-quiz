@@ -1,53 +1,113 @@
-# Android Quiz — residência médica (Android, offline)
+# Android Quiz — questões de residência médica, 100% offline
 
-Aplicativo Android nativo em **Kotlin + Jetpack Compose**, criado para resolver questões objetivas de provas de residência médica **sem conta, anúncios, servidor ou acesso à Internet**. Código-base da versão de desenvolvimento 0.1.0.
+Aplicativo **Android nativo** para estudar questões objetivas de provas de residência médica. Desenvolvido em **Kotlin, Jetpack Compose e SQLite**, com prioridade para **funcionar sem conexão com a Internet**.
 
-## Recursos implementados
+> **Princípio do projeto:** o aplicativo **não precisa de conta, servidor, login, sincronização ou Internet** para estudar. **Os bancos de questões são fornecidos e importados pelo usuário**, a partir de arquivos locais. O aplicativo **não baixa bancos automaticamente** nem inclui bancos prontos no APK.
 
-- Importação de arquivos locais **JSON** pelo seletor de arquivos do Android (Storage Access Framework).
-- Leitura do formato legado HRPP e de variações comuns documentadas em [FORMATO-DE-BANCOS.md](docs/FORMATO-DE-BANCOS.md).
-- Múltiplos bancos independentes; importação atômica, com validação prévia.
-- Questões com 2 a 10 alternativas, identificadas por tema e número.
-- Imagens incorporadas em JPEG/PNG/WebP Base64, mesmo no modo avião.
-- Filtro por tema; opção de embaralhar questões; revisão de questões respondidas incorretamente.
-- Correção por questão, gabarito e comentários quando presentes no banco.
-- Armazenamento SQLite local das provas e do histórico de acertos/erros.
-- Exclusão de banco com confirmação; suporte automático ao tema claro/escuro do sistema.
+## Funcionalidades
 
-## Como compilar
+| Área | Disponível no código |
+| --- | --- |
+| Bancos | Importar arquivos JSON do dispositivo, colar JSON, listar e excluir bancos |
+| Questões | Enunciados, 2–10 alternativas, gabarito, comentários opcionais e imagens Base64 |
+| Organização | Filtrar por tema/especialidade, questões não respondidas, erradas e favoritas |
+| Estudo | Resolver e confirmar respostas, navegar entre questões, embaralhar e revisar |
+| Simulados | Sessões cronometradas e resumo de acertos, erros e não respondidas |
+| Estatísticas | Resultados por especialidade, por banco e histórico dos simulados |
+| Favoritos | Marcar e abrir questões para revisão |
+| Dados locais | Persistência das questões, respostas, favoritos e simulados em SQLite |
+| Backup | Exportar banco individual, exportar backup completo e restaurar dados de arquivo JSON |
 
-1. Abra este repositório com **Android Studio** que suporte Android Gradle Plugin 8.13.0, Kotlin 2.1.0 e JDK 17.
-2. Sincronize o Gradle (é necessário acesso à Internet apenas para baixar o SDK e as dependências **durante o desenvolvimento**, não para usar o APK).
-3. Execute a configuração **app** em emulador Android 8.0+ ou dispositivo físico.
-4. Como alternativa, instale Gradle 8.13 e execute `gradle :app:assembleDebug`.
-5. O workflow **Android debug APK** no GitHub Actions tenta compilar e publica o APK de debug como artefato quando a compilação termina com sucesso. **Até a confirmação de uma execução bem-sucedida, não se deve tratar o APK como testado.**
+**Não implementados:** sincronização online, download interno de bancos, importação direta de CSV/ZIP/PDF, conversão de URLs remotas de imagens, identificação automática de bancos duplicados e conferência científica dos gabaritos.
 
-> O projeto não contém os scripts `gradlew` nem o JAR wrapper. Use o Gradle instalado pelo Android Studio ou a versão especificada no workflow. Não há APK anexado neste README.
+## Como importar bancos de questões
 
-## Como testar
+1. **Obtenha um banco JSON** de fonte que autorize seu uso, por exemplo baixando-o previamente no navegador. A obtenção do arquivo pode exigir Internet; **a utilização do aplicativo não exige**.
+2. Salve o arquivo `.json` no telefone (por exemplo na pasta Downloads) ou transfira-o de outro dispositivo.
+3. Abra o Android Quiz e toque em **Importar banco JSON do dispositivo**.
+4. Selecione o arquivo no seletor de documentos do Android. Também é possível usar **Colar JSON** para pequenos bancos.
+5. O banco será validado e armazenado no aparelho. Abra-o na lista **Meus bancos** para estudar mesmo em modo avião.
 
-1. Copie [samples/exemplo-ficticio.json](samples/exemplo-ficticio.json) para o aparelho, ou utilize o `HRPP-2024.json` disponibilizado separadamente pelo titular do banco.
-2. Abra o aplicativo e toque em **Importar banco JSON do dispositivo**.
-3. Selecione o JSON; a tela deverá confirmar a contagem de questões importadas.
-4. Abra o banco, selecione um **tema**, toque em **Começar estudo**, escolha uma alternativa e pressione **Confirmar resposta**.
-5. Confira o gabarito, avance e conclua. Reabra o banco para verificar o histórico persistente.
-6. Habilite **Revisar apenas questões erradas** para testar a seleção; desligue a rede do aparelho para confirmar que tudo funciona offline.
-7. Teste um JSON inválido: o aplicativo deverá rejeitar a importação sem criar banco parcial.
-8. Exclua o banco de teste e verifique sua remoção.
+O aplicativo aceita **vários bancos independentes**, sem necessidade de substituir os existentes. Cada nova importação cria uma nova entrada, inclusive se o arquivo já foi importado antes. Para excluir um banco, use a opção de exclusão dentro dele; a operação também remove o progresso associado.
 
-## Decisões de arquitetura
+### Formatos aceitos
 
-- Código novo, deliberadamente **não derivado do código GPL-3.0 do Nazo**, que serviu como referência arquitetural para Android/Compose, sessões e histórico. Não foram copiados arquivos de implementação do Nazo.
-- O repositório original Nazo está licenciado sob **GPL-3.0**. Copiar componentes dele exigiria examinar e cumprir os termos aplicáveis de distribuição e licença.
-- O exemplo HRPP-2024 analisado contém **50 questões**, 5 alternativas por questão e **3 questões com imagens Base64**. A prova real **não foi republicada no repositório público** porque a autorização de redistribuição do texto e das imagens não foi verificada.
-- O aplicativo pode receber bancos já baixados da Internet, mas **não pesquisa nem baixa conteúdo**: isso é intencional para a operação offline.
+O formato principal é **JSON UTF-8**, como o exemplo fictício em [samples/exemplo-ficticio.json](samples/exemplo-ficticio.json):
 
-## Próximas etapas
+```json
+[
+  {
+    "numero": 1,
+    "temas": ["Neurologia", "Exemplo"],
+    "tipo": "objetiva",
+    "pergunta": "Enunciado fictício de uma questão.",
+    "opcoes": ["Alternativa A", "Alternativa B", "Alternativa C"],
+    "gabarito": "Opção B",
+    "explicacao": "Comentário opcional."
+  }
+]
+```
 
-- Validar a compilação e o uso em dispositivo Android; corrigir o que os testes revelarem.
-- Melhorar fluxo de revisão, simulados cronometrados, paginação, estatísticas por especialidade, favoritos, backup/exportação.
-- Criar adaptadores configuráveis de formatos adicionais (CSV, ZIP com imagens, outros JSON), detecção de duplicatas e identificação de versão de cada banco.
-- Tratar importações grandes por streaming e processamento em segundo plano, com limites de memória e proteção contra arquivos maliciosos.
-- Auditoria editorial de gabaritos e atribuição de fontes, sem assumir que bancos externos sejam corretos.
+Também são reconhecidos alguns nomes equivalentes de campos em inglês e português; o objeto raiz pode usar `questoes`, `questions` ou `items`. O gabarito pode ser uma letra, texto equivalente, número de 1 a N ou a alternativa completa. **Não** utilize índices iniciados em zero como gabarito numérico de entrada.
 
-O aplicativo não substitui orientação médica nem valida automaticamente informações clínicas presentes nos bancos importados.
+- Suporte previsto para arquivos de até **50 milhões de caracteres** e **50.000 questões**. O processamento atual ainda mantém o texto e questões na memória; bancos próximos desses limites precisam de testes em aparelhos com pouca RAM.
+- Cada questão deve ter de **2 a 10 alternativas não vazias** e um único gabarito válido.
+- Imagens devem estar embutidas como `data:image/jpeg;base64,...`, `data:image/png;base64,...` ou `data:image/webp;base64,...`. **Links externos não são baixados**.
+- O formato atual é de **questões objetivas de resposta única**; formatos de resposta múltipla ou discursivos precisam de implementação específica.
+
+Leia a referência completa em [docs/FORMATO-DE-BANCOS.md](docs/FORMATO-DE-BANCOS.md).
+
+## Estudo, simulados e acompanhamento
+
+Abra um banco, escolha o tema e o filtro de questões, defina a ordem e inicie o estudo ou o **simulado cronometrado**. No estudo, o gabarito aparece após confirmar uma alternativa; no simulado, a correção é consolidada ao final. A área de estatísticas acompanha o desempenho registrado e permite acessar questões por especialidade.
+
+A opção de revisão permite estudar respostas já registradas. Os resultados e as marcações de favoritas ficam na base SQLite **privada do aplicativo**.
+
+## Backup e transferência para outro aparelho
+
+Na aba **Backup e Exportação**, você pode:
+
+- Exportar todos os bancos e o progresso em um **backup JSON completo**.
+- Exportar um único banco **somente com questões**, para compartilhar um formato que pode ser importado por outra instalação.
+- Exportar um único banco **com respostas, favoritos e simulados**, ou restaurar um backup completo.
+- Copiar um backup JSON para a área de transferência ou colar seu conteúdo (evite essa opção para backups grandes ou dados sensíveis).
+
+Os backups são salvos no **local escolhido pelo usuário** pelo seletor Android. A restauração acrescenta bancos ao catálogo; **não substitui nem deduplica automaticamente** os bancos existentes. Recomenda-se salvar uma cópia de segurança antes de atualizar, limpar dados ou desinstalar o aplicativo.
+
+Por padrão, o aplicativo desabilita o **backup automático do Android** para evitar cópias não intencionais por serviços do sistema. O backup manual via JSON é o mecanismo previsto.
+
+## Como compilar e testar
+
+**Requisitos:** Android Studio com suporte ao **Android Gradle Plugin 8.13.0**, **Kotlin 2.1.0**, **JDK 17** e **Android SDK 35**. O app suporta **Android 8.0 (API 26) ou superior**.
+
+1. Clone ou baixe este repositório e abra a pasta raiz no Android Studio.
+2. Execute **Sync Project with Gradle Files**; o SDK e dependências podem precisar de Internet **somente para a compilação**.
+3. Execute `app` num dispositivo/emulador ou gere o APK de debug.
+4. Em sistemas com Gradle instalado, use `gradle :app:testDebugUnitTest :app:assembleDebug`. Em Linux/macOS, também é possível usar `./gradlew :app:testDebugUnitTest :app:assembleDebug`.
+5. O APK de debug, após **build bem-sucedido**, estará em `app/build/outputs/apk/debug/app-debug.apk`. O [GitHub Actions](https://github.com/pablopcsantos/android-quiz/actions/workflows/android.yml) também executa testes e tenta disponibilizar o APK como artefato.
+
+**Não é preciso distribuir um arquivo `debug.keystore`**: a assinatura de debug padrão do Android é gerenciada pelo ambiente de desenvolvimento.
+
+### Verificações recomendadas
+
+- Importe [samples/exemplo-ficticio.json](samples/exemplo-ficticio.json), resolva questões e feche/reabra o app: o progresso deve continuar disponível.
+- Ative **modo avião** e teste importação de arquivo local, questões, imagens Base64, filtros, revisão, favoritos, simulado e estatísticas.
+- Exporte as questões e o backup completo; restaure em uma instalação de teste e confira gabaritos e progresso.
+- Tente importar JSON malformado, gabarito incorreto e alternativa vazia: o erro deve ser exibido sem criar banco parcial.
+- Teste bancos grandes e imagens em aparelhos reais; ainda não há validação completa de desempenho/memória.
+
+## Arquitetura e privacidade
+
+- **UI:** Jetpack Compose / Material 3, ViewModel e StateFlow.
+- **Armazenamento:** SQLite (`QuizStore`), sem serviços remotos.
+- **Importação:** seletor de documentos Android (Storage Access Framework), processamento e validação local.
+- **Backups:** JSON exportado/restaurado localmente; o usuário controla o destino.
+- **Conectividade:** o `AndroidManifest.xml` **não solicita permissão `INTERNET`**. Nenhuma API de rede ou conta é necessária para funcionamento.
+- **Conteúdo:** não há importação automática nem banco de provas empacotado no aplicativo. O diretório `public/assets/aistudio/` pode conter arquivos de referência para desenvolvimento, mas **não é incorporado ao APK**; sua presença no repositório público exige verificação independente de direitos de redistribuição.
+- **Origem:** arquitetura própria baseada em ideias gerais de apps de quiz; nenhum código do Nazo (GPL-3.0) foi incorporado nesta implementação.
+
+O aplicativo **não verifica automaticamente** se questões, comentários e gabaritos de terceiros estão corretos. A responsabilidade pela origem e qualidade dos bancos é de quem os disponibiliza e utiliza.
+
+## Estado do projeto
+
+**Versão de desenvolvimento (0.1.0).** Código sujeito a correções após os testes do GitHub Actions e de instalação em aparelho real. Funcionalidades futuras incluem outros formatos de importação (CSV e ZIP com imagens), importação incremental/streaming, detecção de duplicatas e aprimoramento dos simulados.
