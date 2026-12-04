@@ -242,7 +242,7 @@ fun SettingsScreen(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(bank.name, fontWeight = FontWeight.SemiBold)
+                        Text(bank.name, translate = false, fontWeight = FontWeight.SemiBold)
                         Text(
                             "${bank.count} questões",
                             style = MaterialTheme.typography.bodySmall,
