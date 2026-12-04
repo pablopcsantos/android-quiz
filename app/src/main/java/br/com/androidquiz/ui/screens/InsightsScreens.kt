@@ -37,7 +37,7 @@ fun StatsScreen(
         state.banks.firstOrNull { it.id == state.statsBankFilterId }?.name ?: "Todos os bancos"
     }
 
-    val totalQuestions = remember(state.specialtyStats) {
+    val totalQuestions = remember(state.specialtyStats, state.statsBankFilterId, state.banks) {
         if (state.statsBankFilterId != null) {
             state.banks.firstOrNull { it.id == state.statsBankFilterId }?.count ?: 0
         } else {
