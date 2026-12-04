@@ -604,12 +604,106 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
         return result
     }
 
-    fun record(bankId: Long, ordinal: Int, selected: Int, correct: Boolean) {
-        val row = ContentValues().apply {
-            put("bank_id", bankId); put("ordinal", ordinal)
-            put("selected", selected); put("correct", if (correct) 1 else 0)
+    fun record(
+        bankId: Long, ordinal: Int, selected: Int, correct: Boolean,
+        elapsedSeconds: Int = 0, mode: String = "STUDY",
+        answeredAt: Long = System.currentTimeMillis(),
+    ) {
+        val question = readableDatabase.rawQuery(
+            "SELECT payload FROM questions WHERE bank_id=? AND ordinal=?",
+            arrayOf(bankId.toString(), ordinal.toString())
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) throw IllegalArgumentException("Questão não encontrada; resposta não registrada")
+            QuizQuestion.fromStoredJson(JSONObject(cursor.getString(0)))
         }
-        writableDatabase.insertWithOnConflict("answers", null, row, SQLiteDatabase.CONFLICT_REPLACE)
+        require(selected in question.options.indices) { "Alternativa inválida" }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.insertWithOnConflict("answers", null, ContentValues().apply {
+                put("bank_id", bankId); put("ordinal", ordinal)
+                put("selected", selected); put("correct", if (correct) 1 else 0)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            insertAttempt(db, AnswerAttempt(
+                token = UUID.randomUUID().toString(), bankId = bankId,
+                questionId = question.id, ordinal = ordinal,
+                selected = selected, correct = correct, answeredAt = answeredAt,
+                elapsedSeconds = elapsedSeconds.coerceAtLeast(0), mode = mode
+            ))
+            val previous = db.rawQuery(
+                "SELECT repetitions, interval_days, due_at, last_answered_at FROM review_schedules WHERE bank_id=? AND question_id=?",
+                arrayOf(bankId.toString(), question.id)
+            ).use { cursor ->
+                if (cursor.moveToFirst()) ReviewSchedule(
+                    question.id, cursor.getInt(0), cursor.getInt(1), cursor.getLong(2), cursor.getLong(3)
+                ) else null
+            }
+            val next = SpacedRepetition.next(previous, correct, answeredAt, question.id)
+            insertReviewSchedule(db, bankId, next)
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
+    private fun insertAttempt(db: SQLiteDatabase, attempt: AnswerAttempt) {
+        db.insertWithOnConflict("answer_attempts", null, ContentValues().apply {
+            put("token", attempt.token); put("bank_id", attempt.bankId)
+            put("question_id", attempt.questionId); put("ordinal", attempt.ordinal)
+            put("selected", attempt.selected); put("correct", if (attempt.correct) 1 else 0)
+            put("answered_at", attempt.answeredAt)
+            put("elapsed_seconds", attempt.elapsedSeconds)
+            put("mode", attempt.mode)
+        }, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+
+    private fun insertReviewSchedule(db: SQLiteDatabase, bankId: Long, schedule: ReviewSchedule) {
+        db.insertWithOnConflict("review_schedules", null, ContentValues().apply {
+            put("bank_id", bankId); put("question_id", schedule.questionId)
+            put("repetitions", schedule.repetitions)
+            put("interval_days", schedule.intervalDays)
+            put("due_at", schedule.dueAt)
+            put("last_answered_at", schedule.lastAnsweredAt)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun attempts(bankId: Long? = null): List<AnswerAttempt> {
+        val result = mutableListOf<AnswerAttempt>()
+        val where = if (bankId != null) " WHERE bank_id=?" else ""
+        readableDatabase.rawQuery(
+            "SELECT token, bank_id, question_id, ordinal, selected, correct, answered_at, elapsed_seconds, mode " +
+                "FROM answer_attempts$where ORDER BY answered_at DESC, rowid DESC",
+            if (bankId != null) arrayOf(bankId.toString()) else null
+        ).use { cursor ->
+            while (cursor.moveToNext()) result.add(AnswerAttempt(
+                token = cursor.getString(0), bankId = cursor.getLong(1),
+                questionId = cursor.getString(2), ordinal = cursor.getInt(3),
+                selected = cursor.getInt(4), correct = cursor.getInt(5) == 1,
+                answeredAt = cursor.getLong(6), elapsedSeconds = cursor.getInt(7),
+                mode = cursor.getString(8)
+            ))
+        }
+        return result
+    }
+
+    fun reviewSchedules(bankId: Long): List<ReviewSchedule> {
+        val result = mutableListOf<ReviewSchedule>()
+        readableDatabase.rawQuery(
+            "SELECT question_id, repetitions, interval_days, due_at, last_answered_at " +
+                "FROM review_schedules WHERE bank_id=? ORDER BY due_at",
+            arrayOf(bankId.toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) result.add(ReviewSchedule(
+                cursor.getString(0), cursor.getInt(1), cursor.getInt(2),
+                cursor.getLong(3), cursor.getLong(4)
+            ))
+        }
+        return result
+    }
+
+    fun dueReviewOrdinals(bankId: Long, now: Long = System.currentTimeMillis()): Set<Int> {
+        val dueIds = reviewSchedules(bankId).filter { it.dueAt <= now }.map { it.questionId }.toSet()
+        return questions(bankId).mapIndexedNotNull { ordinal, question ->
+            ordinal.takeIf { question.id in dueIds }
+        }.toSet()
     }
 
     fun favorites(bankId: Long): Set<Int> {
