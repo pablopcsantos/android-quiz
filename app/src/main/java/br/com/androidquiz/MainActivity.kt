@@ -26,6 +26,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
+import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -123,8 +124,19 @@ private fun AndroidQuizApp(viewModel: QuizViewModel = viewModel()) {
                     }
                 }
                 readResult.onSuccess { text ->
-                    val name = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
-                        ?.ifBlank { "Banco importado" } ?: "Banco importado"
+                    // URI de documento não garante que lastPathSegment seja o nome real.
+                    // O provedor informa o título por OpenableColumns.DISPLAY_NAME.
+                    val displayName = withContext(Dispatchers.IO) {
+                        runCatching {
+                            context.contentResolver.query(
+                                uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+                            )?.use { cursor ->
+                                val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                                if (column >= 0 && cursor.moveToFirst()) cursor.getString(column) else null
+                            }
+                        }.getOrNull()
+                    }
+                    val name = ImportedBankName.fromFile(displayName, uri.lastPathSegment)
                     viewModel.importFromJsonText(name, text)
                 }.onFailure { err ->
                     snackbarHostState.showSnackbar("Erro ao ler arquivo: ${err.message}")
