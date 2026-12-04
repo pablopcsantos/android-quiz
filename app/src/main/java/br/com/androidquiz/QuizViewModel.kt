@@ -165,6 +165,28 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                 Triple(qList, aMap, fSet)
             )
         }
+        val history = withContext(Dispatchers.IO) {
+            val banks = snapshot.first.first
+            val all = store.attempts(statsFilter)
+            val subjectsByOrdinal = mutableMapOf<Pair<Long, Int>, List<String>>()
+            banks.forEach { bank ->
+                store.questions(bank.id).forEachIndexed { ordinal, question ->
+                    subjectsByOrdinal[bank.id to ordinal] = question.subjects
+                }
+            }
+            val due = banks.associate { bank -> bank.id to store.dueReviewOrdinals(bank.id) }
+            Triple(
+                StudyHistoryAnalytics.daily(all),
+                StudyHistoryAnalytics.byTopic(all, subjectsByOrdinal),
+                due
+            )
+        }
+        val warning = withContext(Dispatchers.IO) {
+            if (store.unexpectedlyEmptyCatalog()) {
+                "Atenção: o catálogo local está vazio, mas havia bancos nesta instalação. O botão Voltar não exclui bancos. " +
+                    "Não limpe os dados do app; verifique se o APK instalado é o mesmo e restaure um backup JSON, se disponível."
+            } else null
+        }
         _uiState.update {
             it.copy(
                 banks = snapshot.first.first,
@@ -175,7 +197,12 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                 selectedBank = snapshot.second.third ?: it.selectedBank,
                 bankQuestions = if (snapshot.second.third != null) snapshot.third.first else it.bankQuestions,
                 bankAnswers = if (snapshot.second.third != null) snapshot.third.second else it.bankAnswers,
-                bankFavorites = if (snapshot.second.third != null) snapshot.third.third else it.bankFavorites
+                bankFavorites = if (snapshot.second.third != null) snapshot.third.third else it.bankFavorites,
+                dailyHistory = history.first,
+                topicHistory = history.second,
+                reviewDueOrdinals = history.third,
+                loadingBanks = false,
+                catalogWarning = warning
             )
         }
     }
