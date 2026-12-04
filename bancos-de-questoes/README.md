@@ -1,6 +1,6 @@
 # Bancos de questões — importação offline
 
-Esta pasta reúne **15 bancos JSON padronizados** para importação manual no Android Quiz. Os arquivos **não são compilados dentro do APK**. A exceção é o **banco de demonstração HRPP 2024**, já armazenado separadamente em `public/assets/aistudio/` e preservado conforme a configuração existente do aplicativo.
+Esta pasta reúne **15 bancos JSON padronizados** para importação manual no PocketQuiz. Os arquivos **não são compilados dentro do APK**. A exceção é o **banco de demonstração HRPP 2024**, já armazenado separadamente em `public/assets/aistudio/` e preservado conforme a configuração existente do aplicativo.
 
 ## Como importar
 
