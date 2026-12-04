@@ -1,7 +1,6 @@
 package br.com.androidquiz
 
 import android.app.Application
-import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -98,39 +97,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch {
             refreshAllData()
-            seedInitialTestBankIfFirstLaunch()
         }
-    }
-
-    private suspend fun seedInitialTestBankIfFirstLaunch() {
-        val context = getApplication<Application>().applicationContext
-        val prefs = context.getSharedPreferences("android_quiz_prefs", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("initial_test_bank_seeded", false)) return
-
-        val currentBanks = withContext(Dispatchers.IO) { store.banks() }
-        if (currentBanks.isEmpty()) {
-            val bundled = _uiState.value.bundledTestBanks
-            val defaultBank = bundled.firstOrNull { it.assetPath.startsWith("HRPP-2024") }
-                ?: bundled.firstOrNull()
-            if (defaultBank != null) {
-                runCatching {
-                    val count = withContext(Dispatchers.IO) {
-                        val text = TestBankAssets.readText(context, defaultBank.assetPath)
-                        val parsed = QuestionParser.parse(text)
-                        store.importBank(defaultBank.displayName, parsed)
-                        parsed.size
-                    }
-                    refreshAllData()
-                    _uiState.update {
-                        it.copy(
-                            message = "Banco de teste ${defaultBank.displayName} ($count questões) pronto para uso.",
-                            isErrorMessage = false
-                        )
-                    }
-                }
-            }
-        }
-        prefs.edit().putBoolean("initial_test_bank_seeded", true).apply()
     }
 
     private suspend fun refreshAllData() {
@@ -325,7 +292,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
 
     fun practiceSpecialty(subject: String, onlyWrong: Boolean) {
         viewModelScope.launch {
-            val targetBankId = _uiState.value.statsBankFilterId ?: _uiState.value.banks.firstOrNull()?.id
+            val targetBankId = _uiState.value.statsBankFilterId
             val candidateBanks = if (targetBankId != null) {
                 _uiState.value.banks.filter { it.id == targetBankId }
             } else {
@@ -506,8 +473,13 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                 var unanswered = 0
                 val sessionAnswersMap = mutableMapOf<Int, SavedAnswer>()
 
+                // Em estudo, rascunhos não confirmados não contam como respostas.
+                // No simulado, as escolhas são definitivas somente ao encerrar.
+                val finalizedSelections = session.draftSelections.filterKeys { ordinal ->
+                    session.mode == StudyMode.TIMED_EXAM || ordinal in session.confirmedOrdinals
+                }
                 session.questions.forEachIndexed { idx, sq ->
-                    val chosen = session.draftSelections[sq.ordinal]
+                    val chosen = finalizedSelections[sq.ordinal]
                     if (chosen != null) {
                         val isCorrect = chosen == sq.question.answer
                         if (isCorrect) correct++ else wrong++
@@ -541,7 +513,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                     bankName = session.bankName,
                     mode = session.mode,
                     questions = session.questions,
-                    sessionSelections = session.draftSelections,
+                    sessionSelections = finalizedSelections,
                     correctCount = correct,
                     wrongCount = wrong,
                     unansweredCount = unanswered,
