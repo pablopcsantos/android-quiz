@@ -120,7 +120,7 @@ Files are saved to a user-selected location through Android's document picker. R
 2. Synchronize Gradle; an Internet connection may be needed **during development** to download SDK components and dependencies.
 3. Run the `app` configuration on a physical device or emulator, or assemble the debug APK.
 4. With Gradle installed, use `gradle :app:testDebugUnitTest :app:assembleDebug`; on Linux/macOS you may also use `./gradlew :app:testDebugUnitTest :app:assembleDebug`.
-5. After a successful build, the debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. [GitHub Actions](https://github.com/pablopcsantos/android-quiz/actions/workflows/android.yml) can also run tests and publish the debug APK artifact.
+5. After a successful build, the debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. [GitHub Actions](https://github.com/pablopcsantos/pocket-quiz-app/actions/workflows/android.yml) can also run tests and publish the debug APK artifact.
 
 Android's standard debug signing handles the keystore; no `debug.keystore` needs to be committed.
 
