@@ -333,8 +333,6 @@ private fun PocketQuizApp(viewModel: QuizViewModel = viewModel()) {
                         HomeTab.BANKS -> BanksHomeContent(
                             state = state,
                             onOpenBank = { viewModel.openBank(it) },
-                            onRenameBank = { bank, newName -> viewModel.renameBank(bank.id, newName) },
-                            onDeleteBank = { viewModel.removeBank(it) },
                             onGoToSettings = { viewModel.selectTab(HomeTab.SETTINGS) }
                         )
 
@@ -400,6 +398,9 @@ private fun PocketQuizApp(viewModel: QuizViewModel = viewModel()) {
                             onRestoreBackupPasted = { json, onSuccess, onError ->
                                 viewModel.restoreBackupText(json, onSuccess, onError)
                             },
+                            onRenameBank = { bank, newName -> viewModel.renameBank(bank.id, newName) },
+                            onDeleteBank = { bank -> viewModel.removeBank(bank) },
+                            onLanguageChanged = { viewModel.setLanguage(it) },
                             onExportSingleBank = { bankId, bankName, includeProgress ->
                                 scope.launch {
                                     val json = viewModel.buildSingleBankJson(bankId, includeProgress)
@@ -456,12 +457,7 @@ private fun PocketQuizApp(viewModel: QuizViewModel = viewModel()) {
                                     exportDocumentLauncher.launch("$safeName-$suffix.json")
                                 }
                             },
-                            onRenameBank = { newName ->
-                                val bank = state.selectedBank ?: return@BankDetailScreen
-                                viewModel.renameBank(bank.id, newName)
-                            },
-                            onDeleteBank = { viewModel.removeSelectedBank() }
-                        )
+                         )
                     }
 
                     AppScreen.SESSION -> {
