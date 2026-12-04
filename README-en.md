@@ -1,8 +1,8 @@
-# Android Quiz — offline medical residency exam practice
+# PocketQuiz — offline question-based learning
 
 *Other languages: [Português](README.md) · [Español](README-es.md)*
 
-**Android Quiz** is a native Android application for practicing multiple-choice medical residency exam questions. It is developed with **Kotlin, Jetpack Compose, and SQLite** and designed to work **without an Internet connection**.
+**PocketQuiz** is a native Android application for studying and practicing multiple-choice questions across different subjects, exams, and learning goals. It is developed with **Kotlin, Jetpack Compose, and SQLite** and designed to work **without an Internet connection**.
 
 > **Offline-first principle:** no account, login, remote server, synchronization, or Internet connection is required for studying. The APK includes **one HRPP 2024 demonstration bank** that loads on first launch if the library is empty. **All other question banks are supplied and imported by the user** from local files. The app does not automatically search for or download question banks.
 
@@ -12,10 +12,10 @@
 | --- | --- |
 | Banks | Import local JSON files or paste JSON; list and remove banks |
 | Questions | Question text, 2–10 answer choices, answer key, **one optional comment**, embedded Base64 images |
-| Organization | Filters by subject/specialty, unanswered, incorrect, and favorite questions |
+| Organization | Filters by topic/subject, unanswered, incorrect, and favorite questions |
 | Practice | Select and confirm answers, navigate, shuffle, review questions |
 | Mock exams | Timed sessions with summaries of correct, incorrect, and unanswered questions |
-| Analytics | Performance by specialty and bank, plus exam-session history |
+| Analytics | Performance by topic and bank, plus exam-session history |
 | Favorites | Bookmark questions for later review |
 | Local storage | Questions, answers, favorites, and sessions persisted in SQLite |
 | Backup | Export individual banks or complete JSON backups and restore backups |
@@ -135,7 +135,7 @@ Android's standard debug signing handles the keystore; no `debug.keystore` needs
 - **Content:** the HRPP 2024 demonstration bank is bundled and loaded once on an empty first-run library; other banks are imported locally at the user's request. Redistribution of actual exam content may require permission.
 - **Source:** independent implementation drawing on generic quiz-app architecture ideas; no GPL-3.0 Nazo implementation code was incorporated.
 
-The software does **not** independently verify the medical accuracy, exam authenticity, or licensing status of imported banks.
+The software does **not** independently verify the accuracy, authenticity, or licensing status of imported questions and answer keys.
 
 ## Project status
 
@@ -143,7 +143,7 @@ The software does **not** independently verify the medical accuracy, exam authen
 
 ## 👤 Authorship and development
 
-**Android Quiz** is a native Android application independently developed by **Pablo Phillipe Cândido dos Santos** for offline practice with multiple-choice medical residency exam questions. It supports user-imported JSON banks, mock exams, and local performance tracking.
+**PocketQuiz** is a native Android application independently developed by **Pablo Phillipe Cândido dos Santos** for offline, question-based study across different fields of knowledge. It supports user-imported JSON banks, mock exams, and local performance tracking.
 
 Generative artificial intelligence tools were used as **development aids**. The author remains responsible for the project's **design, implementation, integration, and verification**; this assistance does not confer authorship on the tools.
 
