@@ -20,7 +20,9 @@ jobs:
           java-version: '17'
       - name: Ensure Android platform
         run: |
-          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
+          SDK_MANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          test -n "$SDK_MANAGER"
+          "$SDK_MANAGER" --install 'platforms;android-35' 'build-tools;35.0.0'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
