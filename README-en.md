@@ -34,6 +34,18 @@ The [**bancos-de-questoes/**](bancos-de-questoes/) directory contains **15 stand
 
 See the [bank catalog](bancos-de-questoes/README.md) for question counts, available images/comments, annulled questions, and potential duplicates. Internet may be required to obtain the files, **but not to import a file already saved on the device or study its questions**.
 
+## Answer history, spaced review and data safety
+
+The app now records **each answer attempt** (date, selected choice, correctness, mode and time), rather than only the latest answer. **Statistics** include daily progress and average answer time by topic. The **Revisões de hoje** (Today's reviews) filter selects questions due for revision. Correct answers progressively move through 1, 3, 7, 14, 30, 60 and 120-day intervals; errors reset the interval.
+
+Questions have a stable identity calculated from the prompt and choices, or read from a valid `id`. Reordering questions does not change their identity. Questions marked `"anulada": true` or with answer `"ANULADA"` are preserved but excluded from graded sessions.
+
+Full JSON backups now contain attempts and review schedules. On restore, **same-name banks with exactly matching question content** can be merged without discarding existing progress, even when reordered. Different banks are imported separately. Older backups remain supported; this is **not cloud synchronization**.
+
+**Data safety:** Android Back does not delete banks. Do not uninstall the app or clear its storage when testing a new APK before exporting a backup: test builds signed by different keys cannot be upgraded in place. Persistent test signing is available only after configuring repository secrets.
+
+See [APK signing and data preservation](docs/ASSINATURA-E-DADOS.md) and the [medium-priority roadmap](ROADMAP.md). Historical attempts prior to this version are not invented.
+
 ## Importing your own banks
 
 1. Obtain a JSON file from a source that allows its use. You can download it beforehand or transfer it from a computer.
