@@ -207,8 +207,12 @@ private fun AndroidQuizApp(viewModel: QuizViewModel = viewModel()) {
         }
     }
 
-    BackHandler(enabled = state.currentScreen != AppScreen.HOME) {
-        viewModel.navigateBack()
+    BackHandler(enabled = state.currentScreen != AppScreen.HOME || state.importing) {
+        if (state.importing) {
+            scope.launch { snackbarHostState.showSnackbar("Importação em andamento. Aguarde a confirmação antes de sair.") }
+        } else {
+            viewModel.navigateBack()
+        }
     }
 
     val topBarTitle = when (state.currentScreen) {
