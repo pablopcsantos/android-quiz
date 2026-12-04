@@ -30,6 +30,7 @@ import br.com.pocketquiz.SessionQuestion
 import br.com.pocketquiz.StudyMode
 import br.com.pocketquiz.ui.theme.JetBrainsMono
 import br.com.pocketquiz.ui.i18n.Text
+import br.com.pocketquiz.ui.i18n.uiString
 import br.com.pocketquiz.ui.theme.QuizSemanticColors
 import kotlin.math.ceil
 
@@ -379,7 +380,7 @@ fun BankDetailScreen(
                         ) {
                             Icon(
                                 imageVector = if (isFav) Icons.Filled.Star else Icons.Filled.StarBorder,
-                                contentDescription = if (isFav) "Remover dos favoritos" else "Favoritar questão",
+                                contentDescription = uiString(if (isFav) "Remover dos favoritos" else "Favoritar questão"),
                                 tint = if (isFav) QuizSemanticColors.favoriteGold else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
