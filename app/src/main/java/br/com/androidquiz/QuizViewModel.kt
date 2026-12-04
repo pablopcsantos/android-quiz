@@ -121,7 +121,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun showLocalStorageError(error: Exception) {
-        android.util.Log.e("AndroidQuiz", "Erro ao consultar SQLite local", error)
+        android.util.Log.e("PocketQuiz", "Erro ao consultar SQLite local", error)
         _uiState.update {
             it.copy(
                 loadingBanks = false,
@@ -153,7 +153,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
 
             val rawJson = SampleBankAssets.readDefaultSampleJson(appContext)
             if (rawJson.isNullOrBlank()) {
-                android.util.Log.w("AndroidQuiz", "Banco de exemplo ausente; será tentado novamente na próxima abertura.")
+                android.util.Log.w("PocketQuiz", "Banco de exemplo ausente; será tentado novamente na próxima abertura.")
                 return@withContext
             }
             try {
@@ -162,7 +162,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                 // Só marcar como importado após o sucesso: falhas transitórias podem ser repetidas.
                 prefs.edit().putBoolean(KEY_SAMPLE_BANK_SEEDED, true).apply()
             } catch (e: Exception) {
-                android.util.Log.w("AndroidQuiz", "Falha ao importar banco de exemplo; nova tentativa na próxima abertura.", e)
+                android.util.Log.w("PocketQuiz", "Falha ao importar banco de exemplo; nova tentativa na próxima abertura.", e)
             }
         }
     }
