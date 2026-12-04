@@ -207,7 +207,7 @@ fun BankDetailScreen(
                 value = state.selectedTopic,
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("Especialidade / Tema") },
+                label = { Text("Assunto / Tema") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = topicDropdownExpanded) },
                 modifier = Modifier
                     .menuAnchor(MenuAnchorType.PrimaryNotEditable)
