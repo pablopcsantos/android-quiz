@@ -1,3 +1,25 @@
+/*
+ * Android Quiz
+ *
+ * PT-BR: Aplicativo Android para resolução offline de questões de residência médica
+ * com bancos importados pelo usuário. Desenvolvido de forma independente por
+ * Pablo Phillipe Cândido dos Santos. Ferramentas de IA generativa foram utilizadas
+ * como apoio; concepção, implementação, integração e verificação são de responsabilidade do autor.
+ *
+ * EN: Native Android application for offline medical residency exam practice with
+ * user-imported question banks. Independently developed by Pablo Phillipe Cândido
+ * dos Santos. Generative AI tools assisted development; the author is responsible
+ * for design, implementation, integration, and verification.
+ *
+ * ES: Aplicación Android para resolver preguntas de exámenes de residencia médica
+ * sin conexión, con bancos importados por el usuario. Desarrollada de forma
+ * independiente por Pablo Phillipe Cândido dos Santos. Se utilizaron herramientas
+ * de IA generativa como apoyo; el autor es responsable de la concepción,
+ * implementación, integración y verificación.
+ *
+ * Currículo Lattes: http://lattes.cnpq.br/9500873674712528
+ */
+
 package br.com.androidquiz
 
 import android.content.ClipData
