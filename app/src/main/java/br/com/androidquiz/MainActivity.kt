@@ -15,11 +15,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
-import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,12 +30,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import br.com.androidquiz.ui.screens.BackupScreen
 import br.com.androidquiz.ui.screens.BankDetailScreen
 import br.com.androidquiz.ui.screens.BanksHomeContent
 import br.com.androidquiz.ui.screens.FavoritesScreen
 import br.com.androidquiz.ui.screens.SessionScreen
 import br.com.androidquiz.ui.screens.SessionSummaryScreen
+import br.com.androidquiz.ui.screens.SettingsScreen
 import br.com.androidquiz.ui.screens.StatsScreen
 import br.com.androidquiz.ui.theme.AndroidQuizTheme
 import kotlinx.coroutines.Dispatchers
@@ -170,7 +170,7 @@ private fun AndroidQuizApp(viewModel: QuizViewModel = viewModel()) {
             HomeTab.BANKS -> "Android Quiz"
             HomeTab.STATS -> "Estatísticas"
             HomeTab.FAVORITES -> "Favoritas"
-            HomeTab.BACKUP -> "Backup e Exportação"
+            HomeTab.SETTINGS -> "Configurações"
         }
         AppScreen.BANK_DETAIL -> "Preparar estudo"
         AppScreen.SESSION -> when (state.activeSession?.mode) {
@@ -241,16 +241,16 @@ private fun AndroidQuizApp(viewModel: QuizViewModel = viewModel()) {
                         modifier = Modifier.testTag("nav_tab_favorites")
                     )
                     NavigationBarItem(
-                        selected = state.currentTab == HomeTab.BACKUP,
-                        onClick = { viewModel.selectTab(HomeTab.BACKUP) },
+                        selected = state.currentTab == HomeTab.SETTINGS,
+                        onClick = { viewModel.selectTab(HomeTab.SETTINGS) },
                         icon = {
                             Icon(
-                                if (state.currentTab == HomeTab.BACKUP) Icons.Filled.Backup else Icons.Outlined.Backup,
+                                if (state.currentTab == HomeTab.SETTINGS) Icons.Filled.Settings else Icons.Outlined.Settings,
                                 contentDescription = null
                             )
                         },
-                        label = { Text("Backup") },
-                        modifier = Modifier.testTag("nav_tab_backup")
+                        label = { Text("Configurações") },
+                        modifier = Modifier.testTag("nav_tab_settings")
                     )
                 }
             }
@@ -275,15 +275,9 @@ private fun AndroidQuizApp(viewModel: QuizViewModel = viewModel()) {
                     AppScreen.HOME -> when (state.currentTab) {
                         HomeTab.BANKS -> BanksHomeContent(
                             state = state,
-                            onOpenDevicePicker = {
-                                importDocumentLauncher.launch(
-                                    arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")
-                                )
-                            },
-                            onImportPastedJson = { name, json, onSuccess, onError ->
-                                viewModel.importFromJsonText(name, json, onSuccess, onError)
-                            },
-                            onOpenBank = { viewModel.openBank(it) }
+                            onOpenBank = { viewModel.openBank(it) },
+                            onDeleteBank = { viewModel.removeBank(it) },
+                            onGoToSettings = { viewModel.selectTab(HomeTab.SETTINGS) }
                         )
 
                         HomeTab.STATS -> StatsScreen(
@@ -314,8 +308,16 @@ private fun AndroidQuizApp(viewModel: QuizViewModel = viewModel()) {
                             }
                         )
 
-                        HomeTab.BACKUP -> BackupScreen(
+                        HomeTab.SETTINGS -> SettingsScreen(
                             state = state,
+                            onOpenDevicePicker = {
+                                importDocumentLauncher.launch(
+                                    arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")
+                                )
+                            },
+                            onImportPastedJson = { name, json, onSuccess, onError ->
+                                viewModel.importFromJsonText(name, json, onSuccess, onError)
+                            },
                             onExportFullBackupFile = {
                                 scope.launch {
                                     val json = viewModel.buildFullBackupJson()

@@ -6,9 +6,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,15 +28,12 @@ import br.com.androidquiz.ui.theme.QuizSemanticColors
 @Composable
 fun BanksHomeContent(
     state: QuizUiState,
-    onOpenDevicePicker: () -> Unit,
-    onImportPastedJson: (name: String, json: String, onSuccess: () -> Unit, onError: (String) -> Unit) -> Unit,
     onOpenBank: (QuestionBank) -> Unit,
+    onDeleteBank: (QuestionBank) -> Unit,
+    onGoToSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showPasteJsonDialog by remember { mutableStateOf(false) }
-    var pasteBankName by remember { mutableStateOf("") }
-    var pasteJsonText by remember { mutableStateOf("") }
-    var pasteError by remember { mutableStateOf<String?>(null) }
+    var bankToDelete by remember { mutableStateOf<QuestionBank?>(null) }
 
     val totalQuestions = remember(state.banks) { state.banks.sumOf { it.count } }
     val totalAnswered = remember(state.bankSummaries) { state.bankSummaries.values.sumOf { it.answeredCount } }
@@ -126,44 +123,6 @@ fun BanksHomeContent(
         }
 
         item {
-            Button(
-                onClick = onOpenDevicePicker,
-                enabled = !state.importing,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .testTag("import_device_button")
-            ) {
-                Icon(Icons.Filled.FolderOpen, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Importar banco JSON do dispositivo")
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        pasteError = null
-                        showPasteJsonDialog = true
-                    },
-                    enabled = !state.importing,
-                    modifier = Modifier
-                        .weight(1f)
-                        .minimumInteractiveComponentSize()
-                        .testTag("paste_json_button")
-                ) {
-                    Icon(Icons.Filled.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Colar JSON", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-
-        item {
             Text(
                 "Meus bancos",
                 style = MaterialTheme.typography.titleMedium,
@@ -192,10 +151,19 @@ fun BanksHomeContent(
                         )
                         Text("Nenhum banco importado", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Selecione um arquivo .json do aparelho ou cole um JSON para importar o seu próprio banco.",
+                            "Acesse a aba Configurações para importar um arquivo .json do aparelho ou colar um JSON.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(Modifier.height(4.dp))
+                        OutlinedButton(
+                            onClick = onGoToSettings,
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Ir para Configurações")
+                        }
                     }
                 }
             }
@@ -272,6 +240,16 @@ fun BanksHomeContent(
                                     )
                                 }
                             }
+                            IconButton(
+                                onClick = { bankToDelete = entry },
+                                modifier = Modifier.testTag("delete_bank_card_${entry.id}")
+                            ) {
+                                Icon(
+                                    Icons.Filled.DeleteOutline,
+                                    contentDescription = "Excluir ${entry.name}",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
                             Icon(
                                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = "Abrir banco",
@@ -292,69 +270,23 @@ fun BanksHomeContent(
         }
     }
 
-    if (showPasteJsonDialog) {
+    val targetDelete = bankToDelete
+    if (targetDelete != null) {
         AlertDialog(
-            onDismissRequest = { showPasteJsonDialog = false },
-            title = { Text("Colar banco ou backup JSON") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = pasteBankName,
-                        onValueChange = { pasteBankName = it },
-                        label = { Text("Nome do banco (opcional)") },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("paste_bank_name_input")
-                    )
-                    OutlinedTextField(
-                        value = pasteJsonText,
-                        onValueChange = {
-                            pasteJsonText = it
-                            pasteError = null
-                        },
-                        label = { Text("Conteúdo JSON") },
-                        minLines = 5,
-                        maxLines = 10,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("paste_json_input")
-                    )
-                    if (pasteError != null) {
-                        Text(
-                            pasteError.orEmpty(),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-            },
+            onDismissRequest = { bankToDelete = null },
+            title = { Text("Excluir ${targetDelete.name}?") },
+            text = { Text("As questões, respostas, favoritos e simulados deste banco serão apagados permanentemente.") },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val trimmed = pasteJsonText.trim()
-                        if (trimmed.isEmpty()) {
-                            pasteError = "Cole o conteúdo JSON antes de importar."
-                            return@TextButton
-                        }
-                        val name = pasteBankName.trim().ifEmpty { "Banco colado" }
-                        onImportPastedJson(
-                            name,
-                            trimmed,
-                            {
-                                pasteBankName = ""
-                                pasteJsonText = ""
-                                pasteError = null
-                                showPasteJsonDialog = false
-                            },
-                            { err -> pasteError = err }
-                        )
+                        bankToDelete = null
+                        onDeleteBank(targetDelete)
                     },
-                    modifier = Modifier.testTag("confirm_paste_json_button")
-                ) { Text("Importar") }
+                    modifier = Modifier.testTag("confirm_delete_home_bank_button")
+                ) { Text("Excluir") }
             },
             dismissButton = {
-                TextButton(onClick = { showPasteJsonDialog = false }) { Text("Cancelar") }
+                TextButton(onClick = { bankToDelete = null }) { Text("Cancelar") }
             }
         )
     }

@@ -1,6 +1,7 @@
 package br.com.androidquiz
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -13,7 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class HomeTab { BANKS, STATS, FAVORITES, BACKUP }
+enum class HomeTab { BANKS, STATS, FAVORITES, SETTINGS }
 
 enum class AppScreen { HOME, BANK_DETAIL, SESSION, SESSION_SUMMARY }
 
@@ -93,7 +94,35 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch {
+            seedExampleBankIfNeeded()
             refreshAllData()
+        }
+    }
+
+    /**
+     * Popula o banco de questões de exemplo na primeira abertura do aplicativo.
+     *
+     * Nota para outros desenvolvedores: o banco de exemplo (`SampleBankAssets.DEFAULT_SAMPLE_ASSET`)
+     * é gravado no SQLite apenas uma vez (controlado pela chave `KEY_SAMPLE_BANK_SEEDED` em
+     * SharedPreferences) quando não há bancos cadastrados. Isso garante que, se o usuário deletar
+     * o banco de exemplo, ele permaneça excluído nas execuções seguintes.
+     */
+    private suspend fun seedExampleBankIfNeeded() {
+        withContext(Dispatchers.IO) {
+            val appContext = getApplication<Application>().applicationContext
+            val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (prefs.getBoolean(KEY_SAMPLE_BANK_SEEDED, false)) return@withContext
+
+            if (store.banks().isEmpty()) {
+                val rawJson = SampleBankAssets.readDefaultSampleJson(appContext)
+                if (!rawJson.isNullOrBlank()) {
+                    runCatching {
+                        val parsed = QuestionParser.parse(rawJson)
+                        store.importBank(SampleBankAssets.DEFAULT_SAMPLE_BANK_NAME, parsed)
+                    }
+                }
+            }
+            prefs.edit().putBoolean(KEY_SAMPLE_BANK_SEEDED, true).apply()
         }
     }
 
@@ -576,16 +605,23 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
 
     fun removeSelectedBank() {
         val bank = _uiState.value.selectedBank ?: return
+        removeBank(bank)
+    }
+
+    fun removeBank(bank: QuestionBank) {
         viewModelScope.launch {
             withContext(Dispatchers.IO) { store.removeBank(bank.id) }
-            _uiState.update {
-                it.copy(
-                    currentScreen = AppScreen.HOME,
-                    selectedBank = null,
-                    bankQuestions = emptyList(),
-                    bankAnswers = emptyMap(),
-                    bankFavorites = emptySet(),
-                    message = "Banco '${bank.name}' excluído."
+            _uiState.update { state ->
+                val isViewingDeleted = state.selectedBank?.id == bank.id
+                state.copy(
+                    currentScreen = if (isViewingDeleted && state.currentScreen != AppScreen.HOME) AppScreen.HOME else state.currentScreen,
+                    selectedBank = if (isViewingDeleted) null else state.selectedBank,
+                    bankQuestions = if (isViewingDeleted) emptyList() else state.bankQuestions,
+                    bankAnswers = if (isViewingDeleted) emptyMap() else state.bankAnswers,
+                    bankFavorites = if (isViewingDeleted) emptySet() else state.bankFavorites,
+                    statsBankFilterId = if (state.statsBankFilterId == bank.id) null else state.statsBankFilterId,
+                    message = "Banco '${bank.name}' excluído.",
+                    isErrorMessage = false
                 )
             }
             refreshAllData()
@@ -695,5 +731,10 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         stopTimer()
         super.onCleared()
+    }
+
+    companion object {
+        private const val PREFS_NAME = "android_quiz_prefs"
+        private const val KEY_SAMPLE_BANK_SEEDED = "sample_bank_seeded"
     }
 }

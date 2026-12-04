@@ -802,3 +802,27 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
         )
     }
 }
+
+/**
+ * Banco de questões de exemplo empacotado nos assets do aplicativo.
+ *
+ * Nota para outros desenvolvedores: este aplicativo inclui o arquivo de exemplo
+ * `HRPP-2024_e074d6e6.json` (armazenado em `public/assets/aistudio/` e mapeado para
+ * `assets` via `sourceSets` em `app/build.gradle.kts`) para que o usuário tenha um
+ * banco pronto para testar logo ao abrir o aplicativo pela primeira vez.
+ *
+ * A importação automática ocorre apenas uma única vez na primeira execução (controlada
+ * por `SharedPreferences` em [QuizViewModel]), de modo que o usuário possa excluir o
+ * banco de exemplo normalmente sem que ele seja recriado ao reiniciar o app.
+ */
+object SampleBankAssets {
+    const val DEFAULT_SAMPLE_ASSET = "HRPP-2024_e074d6e6.json"
+    const val DEFAULT_SAMPLE_BANK_NAME = "HRPP 2024 (Exemplo)"
+
+    fun readDefaultSampleJson(context: Context): String? =
+        runCatching {
+            context.assets.open(DEFAULT_SAMPLE_ASSET).bufferedReader(Charsets.UTF_8).use {
+                it.readText()
+            }
+        }.getOrNull()
+}

@@ -41,6 +41,18 @@ class ImportFormatTest {
         assertTrue(questions.none { it.images.isNotEmpty() })
     }
 
+    @Test fun bundledSampleHrppBankParsesCleanly() {
+        val file = listOf(
+            File("public/assets/aistudio/${SampleBankAssets.DEFAULT_SAMPLE_ASSET}"),
+            File("../public/assets/aistudio/${SampleBankAssets.DEFAULT_SAMPLE_ASSET}")
+        ).firstOrNull { it.exists() }
+        assertTrue("Bundled sample HRPP-2024 test bank file should exist", file != null)
+        val questions = QuestionParser.parse(file!!.readText(Charsets.UTF_8))
+        assertEquals(50, questions.size)
+        assertEquals(3, questions.count { it.images.isNotEmpty() })
+        assertTrue(questions.all { it.options.size == 5 })
+    }
+
     @Test fun backupCodecRoundTripAndValidation() {
         val q1 = QuizQuestion(
             number = 1,

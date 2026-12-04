@@ -19,6 +19,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+    sourceSets {
+        getByName("main") {
+            // Inclui a pasta public/assets/aistudio nos assets empacotados no APK
+            // para disponibilizar o banco de questões de exemplo (HRPP-2024_e074d6e6.json)
+            // sem duplicar o arquivo no repositório.
+            assets.srcDirs("src/main/assets", "../public/assets/aistudio")
+        }
+    }
 }
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
