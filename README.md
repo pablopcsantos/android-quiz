@@ -1,8 +1,8 @@
-# Android Quiz — questões de residência médica, 100% offline
+# PocketQuiz — estudo por questões, 100% offline
 
 *Outros idiomas: [English](README-en.md) · [Español](README-es.md)*
 
-Aplicativo **Android nativo** para estudar questões objetivas de provas de residência médica. Desenvolvido em **Kotlin, Jetpack Compose e SQLite**, com prioridade para **funcionar sem conexão com a Internet**.
+O **PocketQuiz** é um aplicativo **Android nativo** para estudar por questões de diferentes áreas, disciplinas, provas e avaliações. Desenvolvido em **Kotlin, Jetpack Compose e SQLite**, com prioridade para **funcionar sem conexão com a Internet**.
 
 > **Princípio do projeto:** o aplicativo **não precisa de conta, servidor, login, sincronização ou Internet** para estudar. O APK inclui **um banco de exemplo HRPP 2024** para demonstração na primeira abertura; **os demais bancos são fornecidos e importados pelo usuário**, a partir de arquivos locais. O aplicativo **não baixa bancos automaticamente**.
 
@@ -12,10 +12,10 @@ Aplicativo **Android nativo** para estudar questões objetivas de provas de resi
 | --- | --- |
 | Bancos | Importar arquivos JSON do dispositivo, colar JSON, listar e excluir bancos |
 | Questões | Enunciados, 2–10 alternativas, gabarito, **um comentário opcional por questão** e imagens Base64 |
-| Organização | Filtrar por tema/especialidade, questões não respondidas, erradas e favoritas |
+| Organização | Filtrar por assunto/tema, questões não respondidas, erradas e favoritas |
 | Estudo | Resolver e confirmar respostas, navegar entre questões, embaralhar e revisar |
 | Simulados | Sessões cronometradas e resumo de acertos, erros e não respondidas |
-| Estatísticas | Resultados por especialidade, por banco e histórico dos simulados |
+| Estatísticas | Resultados por assunto, por banco e histórico dos simulados |
 | Favoritos | Marcar e abrir questões para revisão |
 | Dados locais | Persistência das questões, respostas, favoritos e simulados em SQLite |
 | Backup | Exportar banco individual, exportar backup completo e restaurar dados de arquivo JSON |
@@ -153,7 +153,7 @@ O aplicativo **não verifica automaticamente** se questões, comentários e gaba
 
 ## 👤 Autoria e desenvolvimento
 
-O **Android Quiz** é um aplicativo móvel Android desenvolvido de forma independente por **Pablo Phillipe Cândido dos Santos**, destinado ao estudo de questões objetivas de processos seletivos de residência médica. Permite importar bancos JSON do dispositivo, resolver questões offline, realizar simulados e acompanhar o desempenho localmente.
+O **PocketQuiz** é um aplicativo móvel Android desenvolvido de forma independente por **Pablo Phillipe Cândido dos Santos**, destinado ao estudo e à revisão de questões de diferentes áreas do conhecimento. Permite importar bancos JSON do dispositivo, resolver questões offline, realizar simulados e acompanhar o desempenho localmente.
 
 O desenvolvimento contou com ferramentas de inteligência artificial generativa como recurso auxiliar, permanecendo sob responsabilidade do autor a **concepção, implementação, integração e verificação** do projeto. A utilização de IA não implica autoria do software por essas ferramentas.
 
