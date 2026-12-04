@@ -9,7 +9,7 @@ Aplicativo **Android nativo** para estudar questões objetivas de provas de resi
 | Área | Disponível no código |
 | --- | --- |
 | Bancos | Importar arquivos JSON do dispositivo, colar JSON, listar e excluir bancos |
-| Questões | Enunciados, 2–10 alternativas, gabarito, explicações, **comentários opcionais de professores/autores** e imagens Base64 |
+| Questões | Enunciados, 2–10 alternativas, gabarito, explicações, **um comentário opcional por questão** e imagens Base64 |
 | Organização | Filtrar por tema/especialidade, questões não respondidas, erradas e favoritas |
 | Estudo | Resolver e confirmar respostas, navegar entre questões, embaralhar e revisar |
 | Simulados | Sessões cronometradas e resumo de acertos, erros e não respondidas |
@@ -51,11 +51,7 @@ O formato principal é **JSON UTF-8**, como o exemplo fictício em [samples/exem
     "pergunta": "Enunciado fictício de uma questão.",
     "opcoes": ["Alternativa A", "Alternativa B", "Alternativa C"],
     "gabarito": "Opção B",
-    "explicacao": "Justificativa resumida opcional.",
-    "comentarios": [
-      {"autor": "Professor(a) Exemplo", "texto": "Comentário didático sobre a questão."},
-      {"texto": "Comentário complementar sem autor."}
-    ]
+    "comentario": "Comentário opcional da questão."
   }
 ]
 ```
@@ -67,19 +63,19 @@ Também são reconhecidos alguns nomes equivalentes de campos em inglês e portu
 - Imagens devem estar embutidas como `data:image/jpeg;base64,...`, `data:image/png;base64,...` ou `data:image/webp;base64,...`. **Links externos não são baixados**.
 - O formato atual é de **questões objetivas de resposta única**; formatos de resposta múltipla ou discursivos precisam de implementação específica.
 
-### Comentários opcionais após a resposta
+### Um comentário opcional por questão
 
-Cada questão pode ter **nenhum, um ou vários comentários**. O campo recomendado é `comentarios`, aceitando texto, objeto com `texto` e `autor` opcionais ou lista de comentários. Também são aceitos `comentários` (acentuado), `comments`, `comentario` e `comment`, conforme descrito na documentação.
+Cada questão pode ter **nenhum ou um comentário**. Não existem campos separados para "explicação" e "comentário": são sinônimos. O campo recomendado para novos bancos é `comentario`, com valor em texto simples; o importador reconhece também `explicacao`, `explanation`, `comment`, `comentarios` e `comments`.
 
-O campo legado `explicacao` ou `explanation` continua aceito **separadamente**. Ao confirmar uma resposta no modo **Estudo**, o app mostra gabarito, explicação (se houver) e **Comentários** (se houver), identificando os autores quando informados. No modo **Simulado cronometrado**, esses conteúdos ficam ocultos até a **revisão após a entrega**, evitando revelar respostas durante a prova. Questões sem comentários **não exibem uma seção vazia**.
+No modo **Estudo**, o app apresenta o único campo **Comentário**, se preenchido, depois da confirmação da resposta. No **Simulado cronometrado**, o texto permanece oculto durante a prova e pode ser visto na revisão após a entrega. Questões sem comentário não mostram campo vazio.
 
-Comentários e autoria são mantidos no SQLite, na exportação de questões e nos backups JSON completos, inclusive após a restauração. Textos são exibidos localmente, sem precisar acessar links externos.
+Para compatibilidade com bancos legados, também são lidos objetos contendo texto e autor (convertidos para um único texto), além de listas históricas, reunidas num único comentário. Quando um arquivo antigo contém simultaneamente "explicação" e "comentário" com textos diferentes, o aplicativo os reúne em um só campo para evitar perda de conteúdo. O comentário é preservado na base local SQLite, na exportação de questões e em backups JSON.
 
 Leia a referência completa em [docs/FORMATO-DE-BANCOS.md](docs/FORMATO-DE-BANCOS.md).
 
 ## Estudo, simulados e acompanhamento
 
-Abra um banco, escolha o tema e o filtro de questões, defina a ordem e inicie o estudo ou o **simulado cronometrado**. No estudo, o gabarito, a explicação e os comentários disponíveis aparecem após confirmar uma alternativa; no simulado, a correção e os comentários são acessados na revisão posterior à entrega. A área de estatísticas acompanha o desempenho registrado e permite acessar questões por especialidade.
+Abra um banco, escolha o tema e o filtro de questões, defina a ordem e inicie o estudo ou o **simulado cronometrado**. No estudo, o gabarito e o comentário opcional aparecem após confirmar a alternativa; no simulado, ambos são acessados na revisão posterior à entrega. A área de estatísticas acompanha o desempenho registrado e permite acessar questões por especialidade.
 
 A opção de revisão permite estudar respostas já registradas. Os resultados e as marcações de favoritas ficam na base SQLite **privada do aplicativo**.
 
@@ -112,10 +108,10 @@ Por padrão, o aplicativo desabilita o **backup automático do Android** para ev
 
 - Verifique o banco de exemplo HRPP 2024 na primeira abertura; feche e reabra o app e confirme que ele não foi duplicado. A exclusão pelo próprio usuário não deve causar nova importação automática.
 - Importe [samples/exemplo-ficticio.json](samples/exemplo-ficticio.json), resolva questões e feche/reabra o app: o progresso deve continuar disponível.
-- Importe um JSON com `comentarios` atribuídos a professores, corrija a questão e verifique a seção **Comentários**. Importe outro sem comentários e confirme que a seção não aparece.
-- Inicie um simulado cronometrado e confirme que explicações e comentários só aparecem na revisão após a entrega.
+- Importe um JSON com `comentario`, corrija a questão e verifique o único campo **Comentário**. Importe outro sem comentário e confirme que o campo não aparece.
+- Inicie um simulado cronometrado e confirme que o comentário só aparece na revisão após a entrega.
 - Ative **modo avião** e teste importação de arquivo local, questões, imagens Base64, filtros, revisão, favoritos, simulado e estatísticas.
-- Exporte as questões e o backup completo; restaure em uma instalação de teste e confira gabaritos, comentários, autores e progresso.
+- Exporte as questões e o backup completo; restaure em uma instalação de teste e confira gabaritos, comentário e progresso.
 - Tente importar JSON malformado, gabarito incorreto e alternativa vazia: o erro deve ser exibido sem criar banco parcial.
 - Teste bancos grandes e imagens em aparelhos reais; ainda não há validação completa de desempenho/memória.
 
