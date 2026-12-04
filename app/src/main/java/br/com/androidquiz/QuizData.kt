@@ -936,15 +936,19 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
         db.beginTransaction()
         try {
             // Only reachable from an explicitly confirmed delete action in the UI.
-            val removed = db.delete("banks", "id=?", arrayOf(id.toString()))
-            if (removed != 1) throw IllegalArgumentException("Banco não encontrado; exclusão cancelada")
+            val exists = db.rawQuery(
+                "SELECT 1 FROM banks WHERE id=? LIMIT 1", arrayOf(id.toString())
+            ).use { it.moveToFirst() }
+            if (!exists) throw IllegalArgumentException("Banco não encontrado; exclusão cancelada")
             recordBankEvent(db, id, "USER_CONFIRMED_DELETE")
+            // Delete dependent rows first in case foreign-key enforcement is enabled.
             db.delete("exam_sessions", "bank_id=?", arrayOf(id.toString()))
             db.delete("favorites", "bank_id=?", arrayOf(id.toString()))
             db.delete("answers", "bank_id=?", arrayOf(id.toString()))
             db.delete("answer_attempts", "bank_id=?", arrayOf(id.toString()))
             db.delete("review_schedules", "bank_id=?", arrayOf(id.toString()))
             db.delete("questions", "bank_id=?", arrayOf(id.toString()))
+            db.delete("banks", "id=?", arrayOf(id.toString()))
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
         rememberCatalogSize()
