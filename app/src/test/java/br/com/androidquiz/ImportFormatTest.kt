@@ -1,6 +1,7 @@
 package br.com.androidquiz
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,5 +33,102 @@ class ImportFormatTest {
         assertEquals(50, questions.size)
         assertEquals(3, questions.count { it.images.isNotEmpty() })
         assertTrue(questions.all { it.options.size == 5 })
+    }
+
+    @Test fun backupCodecRoundTripAndValidation() {
+        val q1 = QuizQuestion(
+            number = 1,
+            title = "Qual o tratamento inicial?",
+            subjects = listOf("Cardiologia", "Clínica Médica"),
+            options = listOf("Opção 1", "Opção 2", "Opção 3"),
+            answer = 1,
+            explanation = "Explicação clínica",
+            images = emptyList()
+        )
+        val q2 = QuizQuestion(
+            number = 2,
+            title = "Diagnóstico provável?",
+            subjects = listOf("Neurologia"),
+            options = listOf("AVC", "Enxaqueca"),
+            answer = 0,
+            explanation = "",
+            images = emptyList()
+        )
+        val payload = BackupPayload(
+            version = 1,
+            exportedAt = 1_700_000_000_000L,
+            banks = listOf(
+                BackupBankEntry(
+                    name = "Simulado Teste",
+                    createdAt = 1_699_000_000_000L,
+                    questions = listOf(q1, q2),
+                    answers = listOf(
+                        BackupAnswerEntry(ordinal = 0, selected = 1, correct = true),
+                        BackupAnswerEntry(ordinal = 1, selected = 1, correct = false)
+                    ),
+                    favorites = listOf(1, 1),
+                    examSessions = listOf(
+                        BackupExamEntry(
+                            totalQuestions = 2,
+                            answeredCount = 2,
+                            correctCount = 1,
+                            durationSeconds = 900,
+                            elapsedSeconds = 240,
+                            completedAt = 1_700_000_000_000L
+                        )
+                    )
+                )
+            )
+        )
+        val json = BackupCodec.encodeFullBackup(payload)
+        assertTrue(BackupCodec.isBackupJson(json))
+        assertFalse(BackupCodec.isBackupJson("""[{"pergunta":"P","opcoes":["A","B"],"gabarito":"A"}]"""))
+
+        val decoded = BackupCodec.decodeFullBackup(json)
+        assertEquals(1, decoded.version)
+        assertEquals(1, decoded.banks.size)
+        val bank = decoded.banks.single()
+        assertEquals("Simulado Teste", bank.name)
+        assertEquals(2, bank.questions.size)
+        assertEquals(1, bank.questions[0].answer)
+        assertEquals("Explicação clínica", bank.questions[0].explanation)
+        assertEquals(2, bank.answers.size)
+        assertEquals(listOf(1), bank.favorites)
+        assertEquals(1, bank.examSessions.size)
+        assertEquals(240, bank.examSessions.single().elapsedSeconds)
+
+        assertThrows(BankFormatException::class.java) {
+            BackupCodec.decodeFullBackup("""{"format":"outro","banks":[]}""")
+        }
+    }
+
+    @Test fun specialtyStatsAggregatesCorrectly() {
+        val questions = listOf(
+            QuizQuestion(1, "Q1", listOf("Neurologia", "Pediatria"), listOf("A", "B"), 0, "", emptyList()),
+            QuizQuestion(2, "Q2", listOf("Neurologia"), listOf("A", "B"), 1, "", emptyList()),
+            QuizQuestion(3, "Q3", emptyList(), listOf("A", "B"), 0, "", emptyList())
+        )
+        val answers = mapOf(
+            0 to SavedAnswer(selected = 0, correct = true),
+            1 to SavedAnswer(selected = 0, correct = false)
+        )
+        val stats = QuizStatisticsCalculator.computeSpecialtyStats(listOf(questions to answers))
+        val neuro = stats.first { it.subject == "Neurologia" }
+        assertEquals(2, neuro.totalCount)
+        assertEquals(2, neuro.answeredCount)
+        assertEquals(1, neuro.correctCount)
+        assertEquals(1, neuro.wrongCount)
+        assertEquals(50, neuro.accuracyPercent)
+
+        val ped = stats.first { it.subject == "Pediatria" }
+        assertEquals(1, ped.totalCount)
+        assertEquals(1, ped.answeredCount)
+        assertEquals(1, ped.correctCount)
+        assertEquals(100, ped.accuracyPercent)
+
+        val semTema = stats.first { it.subject == "Sem tema" }
+        assertEquals(1, semTema.totalCount)
+        assertEquals(0, semTema.answeredCount)
+        assertEquals(0, semTema.accuracyPercent)
     }
 }

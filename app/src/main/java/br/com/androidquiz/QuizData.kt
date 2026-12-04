@@ -1,5 +1,6 @@
 package br.com.androidquiz
 
+import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
@@ -27,10 +28,109 @@ data class QuizQuestion(
         put("explicacao", explanation)
         put("imagens", JSONArray(images))
     }
+
+    fun toPortableJson(): JSONObject = JSONObject().apply {
+        put("numero", number)
+        put("pergunta", title)
+        put("temas", JSONArray(subjects))
+        put("tipo", "objetiva")
+        put("opcoes", JSONArray(options))
+        put("gabarito", "Opção ${'A' + answer}")
+        if (explanation.isNotBlank()) put("explicacao", explanation)
+        if (images.isNotEmpty()) put("imagens", JSONArray(images))
+    }
+
+    companion object {
+        fun fromStoredJson(obj: JSONObject): QuizQuestion = QuizQuestion(
+            number = obj.getInt("numero"),
+            title = obj.getString("pergunta"),
+            subjects = obj.optJSONArray("temas")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty(),
+            options = obj.getJSONArray("opcoes").let { a -> (0 until a.length()).map(a::getString) },
+            answer = obj.getInt("gabarito"),
+            explanation = obj.optString("explicacao"),
+            images = obj.optJSONArray("imagens")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty()
+        )
+    }
 }
 
 data class QuestionBank(val id: Long, val name: String, val count: Int)
 data class SavedAnswer(val selected: Int, val correct: Boolean)
+
+data class BankProgressSummary(
+    val bankId: Long,
+    val answeredCount: Int,
+    val correctCount: Int,
+    val wrongCount: Int,
+    val favoriteCount: Int,
+)
+
+data class SpecialtyStat(
+    val subject: String,
+    val totalCount: Int,
+    val answeredCount: Int,
+    val correctCount: Int,
+    val wrongCount: Int,
+) {
+    val accuracyPercent: Int
+        get() = if (answeredCount == 0) 0 else ((correctCount * 100f) / answeredCount).toInt()
+}
+
+data class ExamSessionRecord(
+    val id: Long,
+    val bankId: Long,
+    val bankName: String,
+    val totalQuestions: Int,
+    val answeredCount: Int,
+    val correctCount: Int,
+    val durationSeconds: Int,
+    val elapsedSeconds: Int,
+    val completedAt: Long,
+) {
+    val accuracyPercent: Int
+        get() = if (totalQuestions == 0) 0 else ((correctCount * 100f) / totalQuestions).toInt()
+}
+
+data class FavoriteQuestionItem(
+    val bankId: Long,
+    val bankName: String,
+    val ordinal: Int,
+    val question: QuizQuestion,
+    val answer: SavedAnswer?,
+)
+
+data class BackupAnswerEntry(val ordinal: Int, val selected: Int, val correct: Boolean)
+
+data class BackupExamEntry(
+    val totalQuestions: Int,
+    val answeredCount: Int,
+    val correctCount: Int,
+    val durationSeconds: Int,
+    val elapsedSeconds: Int,
+    val completedAt: Long,
+)
+
+data class BackupBankEntry(
+    val name: String,
+    val createdAt: Long,
+    val questions: List<QuizQuestion>,
+    val answers: List<BackupAnswerEntry>,
+    val favorites: List<Int>,
+    val examSessions: List<BackupExamEntry>,
+)
+
+data class BackupPayload(
+    val version: Int,
+    val exportedAt: Long,
+    val banks: List<BackupBankEntry>,
+)
+
+data class BackupRestoreResult(
+    val banksImported: Int,
+    val questionsImported: Int,
+    val answersRestored: Int,
+    val favoritesRestored: Int,
+    val examSessionsRestored: Int,
+)
 
 class BankFormatException(message: String) : IllegalArgumentException(message)
 
@@ -91,8 +191,17 @@ object QuestionParser {
                 try { Base64.getMimeDecoder().decode(encoded) }
                 catch (_: Exception) { throw BankFormatException("Questão ${i + 1}: Base64 inválido") }
             }
-            parsed.add(QuizQuestion(number, prompt, subjects, options, answer,
-                obj.firstText("explicacao", "comentario", "explanation", "comment"), images))
+            parsed.add(
+                QuizQuestion(
+                    number = number,
+                    title = prompt,
+                    subjects = subjects,
+                    options = options,
+                    answer = answer,
+                    explanation = obj.firstText("explicacao", "comentario", "explanation", "comment"),
+                    images = images
+                )
+            )
         }
         return parsed
     }
@@ -107,29 +216,213 @@ object QuestionParser {
     }
 }
 
-/** SQLite privado ao aplicativo; respostas persistem após encerrar o processo. */
-class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db", null, 1) {
+object BackupCodec {
+    private const val BACKUP_FORMAT = "android_quiz_backup_v1"
+
+    fun encodeFullBackup(payload: BackupPayload): String {
+        val banksJson = JSONArray()
+        payload.banks.forEach { bank ->
+            val questionsJson = JSONArray()
+            bank.questions.forEach { questionsJson.put(it.toPortableJson()) }
+
+            val answersJson = JSONArray()
+            bank.answers.forEach { ans ->
+                answersJson.put(JSONObject().apply {
+                    put("ordinal", ans.ordinal)
+                    put("selected", ans.selected)
+                    put("correct", ans.correct)
+                })
+            }
+
+            val favoritesJson = JSONArray()
+            bank.favorites.forEach { favoritesJson.put(it) }
+
+            val sessionsJson = JSONArray()
+            bank.examSessions.forEach { s ->
+                sessionsJson.put(JSONObject().apply {
+                    put("totalQuestions", s.totalQuestions)
+                    put("answeredCount", s.answeredCount)
+                    put("correctCount", s.correctCount)
+                    put("durationSeconds", s.durationSeconds)
+                    put("elapsedSeconds", s.elapsedSeconds)
+                    put("completedAt", s.completedAt)
+                })
+            }
+
+            banksJson.put(JSONObject().apply {
+                put("name", bank.name)
+                put("createdAt", bank.createdAt)
+                put("questions", questionsJson)
+                put("answers", answersJson)
+                put("favorites", favoritesJson)
+                put("examSessions", sessionsJson)
+            })
+        }
+        return JSONObject().apply {
+            put("format", BACKUP_FORMAT)
+            put("version", payload.version)
+            put("exportedAt", payload.exportedAt)
+            put("banks", banksJson)
+        }.toString(2)
+    }
+
+    fun decodeFullBackup(input: String): BackupPayload {
+        val trimmed = input.trimStart('\uFEFF', ' ', '\n', '\t', '\r')
+        val root = try {
+            JSONObject(trimmed)
+        } catch (e: Exception) {
+            throw BankFormatException("Arquivo de backup JSON inválido: ${e.message}")
+        }
+        val format = root.optString("format")
+        if (format != BACKUP_FORMAT) {
+            throw BankFormatException("Formato de backup não reconhecido (esperado $BACKUP_FORMAT)")
+        }
+        val banksArray = root.optJSONArray("banks")
+            ?: throw BankFormatException("Backup sem lista de bancos")
+        val banks = mutableListOf<BackupBankEntry>()
+        for (i in 0 until banksArray.length()) {
+            val bankObj = banksArray.optJSONObject(i)
+                ?: throw BankFormatException("Banco ${i + 1} inválido no backup")
+            val name = bankObj.optString("name").trim().ifEmpty { "Banco restaurado ${i + 1}" }
+            val createdAt = bankObj.optLong("createdAt", System.currentTimeMillis())
+            val questionsJson = bankObj.optJSONArray("questions")
+                ?: throw BankFormatException("Banco '$name' sem questões")
+            val questions = QuestionParser.parse(questionsJson.toString())
+
+            val answersArray = bankObj.optJSONArray("answers") ?: JSONArray()
+            val answers = mutableListOf<BackupAnswerEntry>()
+            for (j in 0 until answersArray.length()) {
+                val ansObj = answersArray.optJSONObject(j) ?: continue
+                val ordinal = ansObj.optInt("ordinal", -1)
+                val selected = ansObj.optInt("selected", -1)
+                if (ordinal in questions.indices && selected in questions[ordinal].options.indices) {
+                    val correct = ansObj.optBoolean("correct", selected == questions[ordinal].answer)
+                    answers.add(BackupAnswerEntry(ordinal, selected, correct))
+                }
+            }
+
+            val favArray = bankObj.optJSONArray("favorites") ?: JSONArray()
+            val favorites = mutableListOf<Int>()
+            for (j in 0 until favArray.length()) {
+                val ordinal = favArray.optInt(j, -1)
+                if (ordinal in questions.indices) favorites.add(ordinal)
+            }
+
+            val sessionsArray = bankObj.optJSONArray("examSessions") ?: JSONArray()
+            val examSessions = mutableListOf<BackupExamEntry>()
+            for (j in 0 until sessionsArray.length()) {
+                val sObj = sessionsArray.optJSONObject(j) ?: continue
+                examSessions.add(
+                    BackupExamEntry(
+                        totalQuestions = sObj.optInt("totalQuestions", 0),
+                        answeredCount = sObj.optInt("answeredCount", 0),
+                        correctCount = sObj.optInt("correctCount", 0),
+                        durationSeconds = sObj.optInt("durationSeconds", 0),
+                        elapsedSeconds = sObj.optInt("elapsedSeconds", 0),
+                        completedAt = sObj.optLong("completedAt", System.currentTimeMillis())
+                    )
+                )
+            }
+
+            banks.add(
+                BackupBankEntry(
+                    name = name,
+                    createdAt = createdAt,
+                    questions = questions,
+                    answers = answers,
+                    favorites = favorites.distinct(),
+                    examSessions = examSessions
+                )
+            )
+        }
+        if (banks.isEmpty()) throw BankFormatException("Backup sem bancos para restaurar")
+        return BackupPayload(
+            version = root.optInt("version", 1),
+            exportedAt = root.optLong("exportedAt", System.currentTimeMillis()),
+            banks = banks
+        )
+    }
+
+    fun isBackupJson(input: String): Boolean {
+        val trimmed = input.trimStart('\uFEFF', ' ', '\n', '\t', '\r')
+        if (!trimmed.startsWith("{")) return false
+        return runCatching {
+            JSONObject(trimmed).optString("format") == BACKUP_FORMAT
+        }.getOrDefault(false)
+    }
+
+    fun encodeQuestionsOnly(questions: List<QuizQuestion>): String {
+        val array = JSONArray()
+        questions.forEach { array.put(it.toPortableJson()) }
+        return array.toString(2)
+    }
+}
+
+object QuizStatisticsCalculator {
+    fun computeSpecialtyStats(
+        questionsByBank: List<Pair<List<QuizQuestion>, Map<Int, SavedAnswer>>>
+    ): List<SpecialtyStat> {
+        data class Acc(var total: Int = 0, var answered: Int = 0, var correct: Int = 0, var wrong: Int = 0)
+        val bySubject = linkedMapOf<String, Acc>()
+        questionsByBank.forEach { (questions, answers) ->
+            questions.forEachIndexed { ordinal, question ->
+                val subjects = question.subjects.ifEmpty { listOf("Sem tema") }
+                val ans = answers[ordinal]
+                subjects.distinct().forEach { subject ->
+                    val acc = bySubject.getOrPut(subject) { Acc() }
+                    acc.total += 1
+                    if (ans != null) {
+                        acc.answered += 1
+                        if (ans.correct) acc.correct += 1 else acc.wrong += 1
+                    }
+                }
+            }
+        }
+        return bySubject.entries
+            .map { (subject, acc) ->
+                SpecialtyStat(
+                    subject = subject,
+                    totalCount = acc.total,
+                    answeredCount = acc.answered,
+                    correctCount = acc.correct,
+                    wrongCount = acc.wrong
+                )
+            }
+            .sortedWith(compareByDescending<SpecialtyStat> { it.answeredCount }.thenBy { it.subject })
+    }
+}
+
+/** SQLite privado ao aplicativo; respostas, favoritos e simulados persistem após encerrar o processo. */
+class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE banks(id INTEGER PRIMARY KEY, name TEXT NOT NULL, created_at INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE questions(bank_id INTEGER NOT NULL, ordinal INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(bank_id, ordinal), FOREIGN KEY(bank_id) REFERENCES banks(id))")
         db.execSQL("CREATE TABLE answers(bank_id INTEGER NOT NULL, ordinal INTEGER NOT NULL, selected INTEGER NOT NULL, correct INTEGER NOT NULL, PRIMARY KEY(bank_id, ordinal))")
+        createVersion2Tables(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Futuras versões devem introduzir migrações sem apagar o histórico.
+        if (oldVersion < 2) {
+            createVersion2Tables(db)
+        }
+    }
+
+    private fun createVersion2Tables(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS favorites(bank_id INTEGER NOT NULL, ordinal INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(bank_id, ordinal))")
+        db.execSQL("CREATE TABLE IF NOT EXISTS exam_sessions(id INTEGER PRIMARY KEY, bank_id INTEGER NOT NULL, bank_name TEXT NOT NULL, total_questions INTEGER NOT NULL, answered_count INTEGER NOT NULL, correct_count INTEGER NOT NULL, duration_seconds INTEGER NOT NULL, elapsed_seconds INTEGER NOT NULL, completed_at INTEGER NOT NULL)")
     }
 
     fun importBank(name: String, questions: List<QuizQuestion>): Long {
         val db = writableDatabase
         db.beginTransaction()
         return try {
-            val values = android.content.ContentValues().apply {
+            val values = ContentValues().apply {
                 put("name", name.take(200))
                 put("created_at", System.currentTimeMillis())
             }
             val id = db.insertOrThrow("banks", null, values)
             questions.forEachIndexed { index, question ->
-                val row = android.content.ContentValues().apply {
+                val row = ContentValues().apply {
                     put("bank_id", id)
                     put("ordinal", index)
                     put("payload", question.toJson().toString())
@@ -152,6 +445,42 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
         return result
     }
 
+    fun bankProgressSummaries(): Map<Long, BankProgressSummary> {
+        val map = mutableMapOf<Long, BankProgressSummary>()
+        val answerCounts = mutableMapOf<Long, Pair<Int, Int>>()
+        readableDatabase.rawQuery(
+            "SELECT bank_id, COUNT(*), SUM(CASE WHEN correct=1 THEN 1 ELSE 0 END) FROM answers GROUP BY bank_id",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val bankId = cursor.getLong(0)
+                val total = cursor.getInt(1)
+                val correct = cursor.getInt(2)
+                answerCounts[bankId] = total to correct
+            }
+        }
+        val favCounts = mutableMapOf<Long, Int>()
+        readableDatabase.rawQuery(
+            "SELECT bank_id, COUNT(*) FROM favorites GROUP BY bank_id",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                favCounts[cursor.getLong(0)] = cursor.getInt(1)
+            }
+        }
+        (answerCounts.keys + favCounts.keys).forEach { bankId ->
+            val (answered, correct) = answerCounts[bankId] ?: (0 to 0)
+            map[bankId] = BankProgressSummary(
+                bankId = bankId,
+                answeredCount = answered,
+                correctCount = correct,
+                wrongCount = (answered - correct).coerceAtLeast(0),
+                favoriteCount = favCounts[bankId] ?: 0
+            )
+        }
+        return map
+    }
+
     fun questions(bankId: Long): List<QuizQuestion> {
         val result = mutableListOf<QuizQuestion>()
         readableDatabase.rawQuery(
@@ -159,14 +488,7 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
             arrayOf(bankId.toString())
         ).use { cursor ->
             while (cursor.moveToNext()) {
-                val obj = JSONObject(cursor.getString(0))
-                result.add(QuizQuestion(
-                    obj.getInt("numero"), obj.getString("pergunta"),
-                    obj.getJSONArray("temas").let { a -> (0 until a.length()).map(a::getString) },
-                    obj.getJSONArray("opcoes").let { a -> (0 until a.length()).map(a::getString) },
-                    obj.getInt("gabarito"), obj.optString("explicacao"),
-                    obj.getJSONArray("imagens").let { a -> (0 until a.length()).map(a::getString) }
-                ))
+                result.add(QuizQuestion.fromStoredJson(JSONObject(cursor.getString(0))))
             }
         }
         return result
@@ -184,21 +506,300 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
     }
 
     fun record(bankId: Long, ordinal: Int, selected: Int, correct: Boolean) {
-        val row = android.content.ContentValues().apply {
+        val row = ContentValues().apply {
             put("bank_id", bankId); put("ordinal", ordinal)
             put("selected", selected); put("correct", if (correct) 1 else 0)
         }
         writableDatabase.insertWithOnConflict("answers", null, row, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    fun favorites(bankId: Long): Set<Int> {
+        val result = linkedSetOf<Int>()
+        readableDatabase.rawQuery(
+            "SELECT ordinal FROM favorites WHERE bank_id=? ORDER BY ordinal",
+            arrayOf(bankId.toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) result.add(cursor.getInt(0))
+        }
+        return result
+    }
+
+    fun setFavorite(bankId: Long, ordinal: Int, favorite: Boolean) {
+        if (favorite) {
+            val row = ContentValues().apply {
+                put("bank_id", bankId)
+                put("ordinal", ordinal)
+                put("created_at", System.currentTimeMillis())
+            }
+            writableDatabase.insertWithOnConflict("favorites", null, row, SQLiteDatabase.CONFLICT_REPLACE)
+        } else {
+            writableDatabase.delete("favorites", "bank_id=? AND ordinal=?", arrayOf(bankId.toString(), ordinal.toString()))
+        }
+    }
+
+    fun toggleFavorite(bankId: Long, ordinal: Int): Boolean {
+        val current = readableDatabase.rawQuery(
+            "SELECT 1 FROM favorites WHERE bank_id=? AND ordinal=?",
+            arrayOf(bankId.toString(), ordinal.toString())
+        ).use { it.moveToFirst() }
+        val next = !current
+        setFavorite(bankId, ordinal, next)
+        return next
+    }
+
+    fun allFavorites(): List<FavoriteQuestionItem> {
+        val bankNames = banks().associate { it.id to it.name }
+        val result = mutableListOf<FavoriteQuestionItem>()
+        readableDatabase.rawQuery(
+            """
+            SELECT f.bank_id, f.ordinal, q.payload, a.selected, a.correct
+            FROM favorites f
+            JOIN questions q ON q.bank_id = f.bank_id AND q.ordinal = f.ordinal
+            LEFT JOIN answers a ON a.bank_id = f.bank_id AND a.ordinal = f.ordinal
+            ORDER BY f.created_at DESC, f.ordinal ASC
+            """.trimIndent(),
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val bankId = cursor.getLong(0)
+                val ordinal = cursor.getInt(1)
+                val question = QuizQuestion.fromStoredJson(JSONObject(cursor.getString(2)))
+                val answer = if (!cursor.isNull(3)) {
+                    SavedAnswer(cursor.getInt(3), cursor.getInt(4) == 1)
+                } else null
+                result.add(
+                    FavoriteQuestionItem(
+                        bankId = bankId,
+                        bankName = bankNames[bankId] ?: "Banco",
+                        ordinal = ordinal,
+                        question = question,
+                        answer = answer
+                    )
+                )
+            }
+        }
+        return result
+    }
+
+    fun recordExamSession(
+        bankId: Long,
+        bankName: String,
+        totalQuestions: Int,
+        answeredCount: Int,
+        correctCount: Int,
+        durationSeconds: Int,
+        elapsedSeconds: Int,
+    ): Long {
+        val row = ContentValues().apply {
+            put("bank_id", bankId)
+            put("bank_name", bankName.take(200))
+            put("total_questions", totalQuestions)
+            put("answered_count", answeredCount)
+            put("correct_count", correctCount)
+            put("duration_seconds", durationSeconds)
+            put("elapsed_seconds", elapsedSeconds)
+            put("completed_at", System.currentTimeMillis())
+        }
+        return writableDatabase.insertOrThrow("exam_sessions", null, row)
+    }
+
+    fun examSessions(bankId: Long? = null): List<ExamSessionRecord> {
+        val result = mutableListOf<ExamSessionRecord>()
+        val sql = if (bankId != null) {
+            "SELECT id, bank_id, bank_name, total_questions, answered_count, correct_count, duration_seconds, elapsed_seconds, completed_at FROM exam_sessions WHERE bank_id=? ORDER BY completed_at DESC LIMIT 50"
+        } else {
+            "SELECT id, bank_id, bank_name, total_questions, answered_count, correct_count, duration_seconds, elapsed_seconds, completed_at FROM exam_sessions ORDER BY completed_at DESC LIMIT 50"
+        }
+        val args = if (bankId != null) arrayOf(bankId.toString()) else null
+        readableDatabase.rawQuery(sql, args).use { cursor ->
+            while (cursor.moveToNext()) {
+                result.add(
+                    ExamSessionRecord(
+                        id = cursor.getLong(0),
+                        bankId = cursor.getLong(1),
+                        bankName = cursor.getString(2),
+                        totalQuestions = cursor.getInt(3),
+                        answeredCount = cursor.getInt(4),
+                        correctCount = cursor.getInt(5),
+                        durationSeconds = cursor.getInt(6),
+                        elapsedSeconds = cursor.getInt(7),
+                        completedAt = cursor.getLong(8)
+                    )
+                )
+            }
+        }
+        return result
+    }
+
+    fun specialtyStats(bankId: Long? = null): List<SpecialtyStat> {
+        val targetBanks = if (bankId != null) listOf(bankId) else banks().map { it.id }
+        val data = targetBanks.map { id -> questions(id) to answers(id) }
+        return QuizStatisticsCalculator.computeSpecialtyStats(data)
+    }
+
     fun removeBank(id: Long) {
         writableDatabase.beginTransaction()
         try {
+            writableDatabase.delete("exam_sessions", "bank_id=?", arrayOf(id.toString()))
+            writableDatabase.delete("favorites", "bank_id=?", arrayOf(id.toString()))
             writableDatabase.delete("answers", "bank_id=?", arrayOf(id.toString()))
             writableDatabase.delete("questions", "bank_id=?", arrayOf(id.toString()))
             writableDatabase.delete("banks", "id=?", arrayOf(id.toString()))
             writableDatabase.setTransactionSuccessful()
         } finally { writableDatabase.endTransaction() }
+    }
+
+    fun exportFullBackupJson(): String {
+        val bankRows = mutableListOf<Pair<QuestionBank, Long>>()
+        readableDatabase.rawQuery(
+            "SELECT b.id, b.name, COUNT(q.ordinal), b.created_at FROM banks b LEFT JOIN questions q ON q.bank_id=b.id GROUP BY b.id ORDER BY b.id ASC",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                bankRows.add(QuestionBank(cursor.getLong(0), cursor.getString(1), cursor.getInt(2)) to cursor.getLong(3))
+            }
+        }
+        val bankEntries = bankRows.map { (bank, createdAt) ->
+            val questionsList = questions(bank.id)
+            val ansList = answers(bank.id).entries.map { (ord, ans) ->
+                BackupAnswerEntry(ord, ans.selected, ans.correct)
+            }
+            val favList = favorites(bank.id).toList()
+            val sessions = examSessions(bank.id).map { s ->
+                BackupExamEntry(
+                    totalQuestions = s.totalQuestions,
+                    answeredCount = s.answeredCount,
+                    correctCount = s.correctCount,
+                    durationSeconds = s.durationSeconds,
+                    elapsedSeconds = s.elapsedSeconds,
+                    completedAt = s.completedAt
+                )
+            }
+            BackupBankEntry(
+                name = bank.name,
+                createdAt = createdAt,
+                questions = questionsList,
+                answers = ansList,
+                favorites = favList,
+                examSessions = sessions
+            )
+        }
+        return BackupCodec.encodeFullBackup(
+            BackupPayload(
+                version = 1,
+                exportedAt = System.currentTimeMillis(),
+                banks = bankEntries
+            )
+        )
+    }
+
+    fun exportSingleBankJson(bankId: Long, includeProgress: Boolean): String {
+        if (!includeProgress) {
+            return BackupCodec.encodeQuestionsOnly(questions(bankId))
+        }
+        val bank = banks().firstOrNull { it.id == bankId }
+            ?: throw IllegalArgumentException("Banco não encontrado")
+        val createdAt = readableDatabase.rawQuery(
+            "SELECT created_at FROM banks WHERE id=?",
+            arrayOf(bankId.toString())
+        ).use { if (it.moveToFirst()) it.getLong(0) else System.currentTimeMillis() }
+        val entry = BackupBankEntry(
+            name = bank.name,
+            createdAt = createdAt,
+            questions = questions(bankId),
+            answers = answers(bankId).entries.map { (ord, ans) -> BackupAnswerEntry(ord, ans.selected, ans.correct) },
+            favorites = favorites(bankId).toList(),
+            examSessions = examSessions(bankId).map { s ->
+                BackupExamEntry(
+                    totalQuestions = s.totalQuestions,
+                    answeredCount = s.answeredCount,
+                    correctCount = s.correctCount,
+                    durationSeconds = s.durationSeconds,
+                    elapsedSeconds = s.elapsedSeconds,
+                    completedAt = s.completedAt
+                )
+            }
+        )
+        return BackupCodec.encodeFullBackup(
+            BackupPayload(version = 1, exportedAt = System.currentTimeMillis(), banks = listOf(entry))
+        )
+    }
+
+    fun restoreFullBackupJson(input: String): BackupRestoreResult {
+        val payload = BackupCodec.decodeFullBackup(input)
+        val db = writableDatabase
+        var totalQuestions = 0
+        var totalAnswers = 0
+        var totalFavorites = 0
+        var totalSessions = 0
+
+        db.beginTransaction()
+        try {
+            payload.banks.forEach { bank ->
+                val bankValues = ContentValues().apply {
+                    put("name", bank.name.take(200))
+                    put("created_at", bank.createdAt)
+                }
+                val newBankId = db.insertOrThrow("banks", null, bankValues)
+
+                bank.questions.forEachIndexed { index, q ->
+                    val row = ContentValues().apply {
+                        put("bank_id", newBankId)
+                        put("ordinal", index)
+                        put("payload", q.toJson().toString())
+                    }
+                    db.insertOrThrow("questions", null, row)
+                    totalQuestions++
+                }
+
+                bank.answers.forEach { ans ->
+                    val row = ContentValues().apply {
+                        put("bank_id", newBankId)
+                        put("ordinal", ans.ordinal)
+                        put("selected", ans.selected)
+                        put("correct", if (ans.correct) 1 else 0)
+                    }
+                    db.insertWithOnConflict("answers", null, row, SQLiteDatabase.CONFLICT_REPLACE)
+                    totalAnswers++
+                }
+
+                bank.favorites.forEach { ordinal ->
+                    val row = ContentValues().apply {
+                        put("bank_id", newBankId)
+                        put("ordinal", ordinal)
+                        put("created_at", System.currentTimeMillis())
+                    }
+                    db.insertWithOnConflict("favorites", null, row, SQLiteDatabase.CONFLICT_REPLACE)
+                    totalFavorites++
+                }
+
+                bank.examSessions.forEach { session ->
+                    val row = ContentValues().apply {
+                        put("bank_id", newBankId)
+                        put("bank_name", bank.name.take(200))
+                        put("total_questions", session.totalQuestions)
+                        put("answered_count", session.answeredCount)
+                        put("correct_count", session.correctCount)
+                        put("duration_seconds", session.durationSeconds)
+                        put("elapsed_seconds", session.elapsedSeconds)
+                        put("completed_at", session.completedAt)
+                    }
+                    db.insertOrThrow("exam_sessions", null, row)
+                    totalSessions++
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+
+        return BackupRestoreResult(
+            banksImported = payload.banks.size,
+            questionsImported = totalQuestions,
+            answersRestored = totalAnswers,
+            favoritesRestored = totalFavorites,
+            examSessionsRestored = totalSessions
+        )
     }
 }
 
