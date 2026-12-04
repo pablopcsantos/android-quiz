@@ -1,6 +1,6 @@
 # Bancos de questões: formato de importação
 
-O Android Quiz importa arquivos JSON UTF-8 **sem conexão com a Internet** via seletor de documentos Android. Bancos são armazenados na base privada SQLite do aplicativo.
+O PocketQuiz importa arquivos JSON UTF-8 **sem conexão com a Internet** via seletor de documentos Android. Bancos são armazenados na base privada SQLite do aplicativo.
 
 ## Formato legado HRPP (compatível)
 
