@@ -75,7 +75,7 @@ Se `id` estiver ausente, o app calcula uma identidade determinística a partir d
 
 ## Backup e histórico de tentativas
 
-O formato de backup `android_quiz_backup_v1` continua aceito, inclusive para backups antigos. Exportações atuais incluem versão **2** do conteúdo, com campos opcionais `attempts` e `reviewSchedules` além de respostas/favoritos/simulados. Restaurar um banco de **mesmo nome e mesmo conjunto de questões** poderá mesclar respostas, tentativas e agendas sem excluir os dados locais; não há mesclagem indiscriminada de bancos diferentes. Use exportações JSON com progresso para transferir o histórico.
+O formato de backup `pocketquiz_backup_v1` continua aceito, inclusive para backups antigos. Exportações atuais incluem versão **2** do conteúdo, com campos opcionais `attempts` e `reviewSchedules` além de respostas/favoritos/simulados. Restaurar um banco de **mesmo nome e mesmo conjunto de questões** poderá mesclar respostas, tentativas e agendas sem excluir os dados locais; não há mesclagem indiscriminada de bancos diferentes. Use exportações JSON com progresso para transferir o histórico.
 
 ## Validação e limites da versão inicial
 
@@ -96,6 +96,6 @@ Importe apenas bancos cuja utilização seja permitida. **A presença de um arqu
 
 **Exceção preservada:** o APK inclui o banco de demonstração `public/assets/aistudio/HRPP-2024_e074d6e6.json`, carregado uma única vez na primeira abertura se não houver outros bancos. Caso o usuário o exclua, ele não será recriado automaticamente. **Todos os demais bancos são adicionados pelo usuário**, sem busca ou download automático: obtenha um JSON por conta própria e selecione **Configurações → Importação → Importar banco JSON do dispositivo**, ou utilize **Colar JSON**. A importação local não depende de rede.
 
-A seção **Configurações → Backup e exportação** cria um objeto JSON identificado por `"format": "android_quiz_backup_v1"`. Esse arquivo contém bancos, questões, respostas, favoritos e histórico de simulados. Pode ser restaurado na seção de backup em Configurações ou reconhecido na importação de arquivo JSON. A exportação **somente de questões** usa a lista JSON de perguntas, compatível com este documento. A restauração **adiciona cópias novas** de bancos; não realiza mesclagem nem eliminação de duplicatas.
+A seção **Configurações → Backup e exportação** cria um objeto JSON identificado por `"format": "pocketquiz_backup_v1"`, com bancos, questões, respostas, favoritos, tentativas, revisões e sessões. A exportação somente de questões produz um array JSON importável.
 
 O código do app não solicita permissão `INTERNET` e não baixa imagens nem arquivos de questões. O usuário precisa verificar os direitos de uso de conteúdo obtido na Internet.
