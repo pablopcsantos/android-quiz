@@ -6,6 +6,10 @@ O botão **Voltar** do Android encerra uma sessão ou sai do aplicativo. Ele **n
 
 O banco de dados é `android_quiz.db`, no armazenamento interno privado do Android. Os dados **não são apagados ao fechar normalmente** a atividade ou reiniciar o telefone.
 
+## Nome PocketQuiz e compatibilidade da instalação
+
+PocketQuiz é o nome exibido ao usuário. Para evitar que a atualização pareça uma instalação nova com bancos ausentes, o `applicationId` continua `br.com.androidquiz`, e o arquivo SQLite continua `android_quiz.db`. A mudança de nome no launcher **não apaga** bancos. Os backups JSON antigos continuam reconhecíveis, mesmo que os novos arquivos exportados usem o prefixo `pocketquiz-backup-`.
+
 ## Risco real: desinstalar para atualizar o APK
 
 APKs gerados como **debug** no GitHub Actions costumam ser assinados com chaves diferentes quando a execução usa um runner novo. O Android exige a **mesma identidade de aplicativo e a mesma assinatura** para atualizar uma instalação preservando os dados.
