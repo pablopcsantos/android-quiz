@@ -19,6 +19,30 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+    // Keep one signing certificate for test APK upgrades when CI secrets are configured.
+    // Never commit a keystore or its password to the repository.
+    val stableKeystorePath = System.getenv("ANDROID_STABLE_KEYSTORE_PATH")
+    if (!stableKeystorePath.isNullOrBlank()) {
+        signingConfigs {
+            create("stableTest") {
+                storeFile = file(stableKeystorePath)
+                storePassword = requireNotNull(System.getenv("ANDROID_STABLE_KEYSTORE_PASSWORD")) {
+                    "ANDROID_STABLE_KEYSTORE_PASSWORD missing"
+                }
+                keyAlias = requireNotNull(System.getenv("ANDROID_STABLE_KEY_ALIAS")) {
+                    "ANDROID_STABLE_KEY_ALIAS missing"
+                }
+                keyPassword = requireNotNull(System.getenv("ANDROID_STABLE_KEY_PASSWORD")) {
+                    "ANDROID_STABLE_KEY_PASSWORD missing"
+                }
+            }
+        }
+        buildTypes {
+            getByName("debug") {
+                signingConfig = signingConfigs.getByName("stableTest")
+            }
+        }
+    }
     sourceSets {
         getByName("main") {
             // Inclui a pasta public/assets/aistudio nos assets empacotados no APK
