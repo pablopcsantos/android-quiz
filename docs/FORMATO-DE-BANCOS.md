@@ -40,8 +40,8 @@ As imagens devem vir como Data URI com Base64 embutido, por exemplo `data:image/
 
 ## Validação e limites da versão inicial
 
-- JSON UTF-8 válido, até 50 MB (tamanho do texto já lido).
-- Até 50.000 questões por arquivo, 2–10 alternativas por questão.
+- JSON UTF-8 válido, até **50 milhões de caracteres**. A leitura de arquivos locais interrompe o processamento antes de ultrapassar esse limite, embora o banco ainda seja processado em memória.
+- Até 50.000 questões por arquivo, 2–10 alternativas **não vazias** por questão; alternativas vazias são rejeitadas para não deslocar o índice do gabarito.
 - Imagens codificadas até 8 milhões de caracteres Base64 por imagem.
 - Importação atômica: caso uma questão falhe, nenhum item desse arquivo é inserido.
 - Cada importação cria uma nova entrada de banco. A detecção automática de duplicatas e mesclagem é trabalho futuro.
@@ -51,3 +51,11 @@ As imagens devem vir como Data URI com Base64 embutido, por exemplo `data:image/
 ## Segurança, direitos e qualidade
 
 Importe apenas bancos cuja utilização seja permitida. **A presença de um arquivo JSON não comprova autorização para redistribuir questões ou imagens**. Confirme o gabarito e os enunciados na fonte original. Imagens Base64 e conteúdo de terceiros permanecem no aparelho; não são publicados automaticamente no repositório.
+
+## Bancos importados pelo usuário e backups
+
+O APK **não traz bancos incorporados** e **não faz importação automática**. O usuário obtém arquivos de fontes próprias, transfere ou baixa para o dispositivo e escolhe **Importar banco JSON do dispositivo**; alternativamente, pode colar JSON na interface. A importação local não depende de rede.
+
+A funcionalidade **Backup e Exportação** cria um objeto JSON identificado por `"format": "android_quiz_backup_v1"`. Esse arquivo contém bancos, questões, respostas, favoritos e histórico de simulados. Pode ser restaurado pela aba Backup ou reconhecido na importação de arquivo JSON. A exportação **somente de questões** usa a lista JSON de perguntas, compatível com este documento. A restauração **adiciona cópias novas** de bancos; não realiza mesclagem nem eliminação de duplicatas.
+
+O código do app não solicita permissão `INTERNET` e não baixa imagens nem arquivos de questões. O usuário precisa verificar os direitos de uso de conteúdo obtido na Internet.
