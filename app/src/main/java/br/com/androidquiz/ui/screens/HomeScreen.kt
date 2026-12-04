@@ -6,8 +6,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -30,14 +28,9 @@ import br.com.androidquiz.ui.theme.QuizSemanticColors
 fun BanksHomeContent(
     state: QuizUiState,
     onOpenBank: (QuestionBank) -> Unit,
-    onRenameBank: (QuestionBank, String) -> Unit,
-    onDeleteBank: (QuestionBank) -> Unit,
     onGoToSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var bankToDelete by remember { mutableStateOf<QuestionBank?>(null) }
-    var bankToRename by remember { mutableStateOf<QuestionBank?>(null) }
-
     val totalQuestions = remember(state.banks) { state.banks.sumOf { it.count } }
     val totalAnswered = remember(state.bankSummaries) { state.bankSummaries.values.sumOf { it.answeredCount } }
     val totalCorrect = remember(state.bankSummaries) { state.bankSummaries.values.sumOf { it.correctCount } }
@@ -228,26 +221,6 @@ fun BanksHomeContent(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            IconButton(
-                                onClick = { bankToRename = entry },
-                                modifier = Modifier.testTag("rename_bank_card_${entry.id}")
-                            ) {
-                                Icon(
-                                    Icons.Filled.Edit,
-                                    contentDescription = "Renomear ${entry.name}",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            IconButton(
-                                onClick = { bankToDelete = entry },
-                                modifier = Modifier.testTag("delete_bank_card_${entry.id}")
-                            ) {
-                                Icon(
-                                    Icons.Filled.DeleteOutline,
-                                    contentDescription = "Excluir ${entry.name}",
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                            }
                             Icon(
                                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = "Abrir banco",
@@ -314,30 +287,6 @@ fun BanksHomeContent(
         }
     }
 
-    val targetRename = bankToRename
-    if (targetRename != null) {
-        RenameBankDialog(
-            currentName = targetRename.name,
-            onDismiss = { bankToRename = null },
-            onConfirm = { newName ->
-                bankToRename = null
-                onRenameBank(targetRename, newName)
-            }
-        )
-    }
-
-    val targetDelete = bankToDelete
-    if (targetDelete != null) {
-        DeleteBankDialog(
-            bankName = targetDelete.name,
-            confirmTestTag = "confirm_delete_home_bank_button",
-            onDismiss = { bankToDelete = null },
-            onConfirm = {
-                bankToDelete = null
-                onDeleteBank(targetDelete)
-            }
-        )
-    }
 }
 
 @Composable
