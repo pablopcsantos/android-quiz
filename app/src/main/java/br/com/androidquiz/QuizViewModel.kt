@@ -168,16 +168,16 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         val history = withContext(Dispatchers.IO) {
             val banks = snapshot.first.first
             val all = store.attempts(statsFilter)
-            val subjectsByOrdinal = mutableMapOf<Pair<Long, Int>, List<String>>()
+            val subjectsByIdentity = mutableMapOf<Pair<Long, String>, List<String>>()
             banks.forEach { bank ->
-                store.questions(bank.id).forEachIndexed { ordinal, question ->
-                    subjectsByOrdinal[bank.id to ordinal] = question.subjects
+                store.questions(bank.id).forEach { question ->
+                    subjectsByIdentity[bank.id to question.id] = question.subjects
                 }
             }
             val due = banks.associate { bank -> bank.id to store.dueReviewOrdinals(bank.id) }
             Triple(
                 StudyHistoryAnalytics.daily(all),
-                StudyHistoryAnalytics.byTopic(all, subjectsByOrdinal),
+                StudyHistoryAnalytics.byTopic(all, subjectsByIdentity),
                 due
             )
         }
