@@ -40,7 +40,7 @@ See the [bank catalog](bancos-de-questoes/README.md) for question counts, availa
 2. Save the `.json` file to the device (for example, Downloads).
 3. In the app, go to **Configurações → Importação → Importar banco JSON do dispositivo** (Settings → Import → Import JSON bank from device; UI labels currently remain in Portuguese).
 4. Select the file using the Android document picker; for small banks you can choose **Colar JSON** (Paste JSON).
-5. After validation the bank is stored locally and can be accessed in **Meus bancos** (My banks), including in airplane mode.
+5. After validation, the bank is stored locally **under the imported JSON filename (including `.json`)** and can be accessed in **Meus bancos** (My banks), including in airplane mode.
 
 Several independent banks are supported. Every import creates another bank, even when the same file was previously imported. Removing a bank also removes the associated recorded progress.
 
