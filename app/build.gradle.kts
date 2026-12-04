@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 android {
@@ -18,14 +17,18 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
-    // Keep one signing certificate for test APK upgrades when CI secrets are configured.
-    // Never commit a keystore or its password to the repository.
+    // Keep separate signing certificates for test (debug) and distribution (release) APKs.
+    // Never commit any keystore or password to the repository.
     val stableKeystorePath = System.getenv("ANDROID_STABLE_KEYSTORE_PATH")
-    if (!stableKeystorePath.isNullOrBlank()) {
-        signingConfigs {
+    val releaseKeystorePath = System.getenv("ANDROID_RELEASE_KEYSTORE_PATH")
+    signingConfigs {
+        if (!stableKeystorePath.isNullOrBlank()) {
             create("stableTest") {
-                storeFile = file(stableKeystorePath)
+                val keystoreFile = file(stableKeystorePath)
+                require(keystoreFile.isFile) {
+                    "ANDROID_STABLE_KEYSTORE_PATH does not point to a file: $stableKeystorePath"
+                }
+                storeFile = keystoreFile
                 storePassword = requireNotNull(System.getenv("ANDROID_STABLE_KEYSTORE_PASSWORD")) {
                     "ANDROID_STABLE_KEYSTORE_PASSWORD missing"
                 }
@@ -37,9 +40,36 @@ android {
                 }
             }
         }
-        buildTypes {
-            getByName("debug") {
+        if (!releaseKeystorePath.isNullOrBlank()) {
+            create("release") {
+                val keystoreFile = file(releaseKeystorePath)
+                require(keystoreFile.isFile) {
+                    "ANDROID_RELEASE_KEYSTORE_PATH does not point to a file: $releaseKeystorePath"
+                }
+                storeFile = keystoreFile
+                storePassword = requireNotNull(System.getenv("ANDROID_RELEASE_KEYSTORE_PASSWORD")) {
+                    "ANDROID_RELEASE_KEYSTORE_PASSWORD missing"
+                }
+                keyAlias = requireNotNull(System.getenv("ANDROID_RELEASE_KEY_ALIAS")) {
+                    "ANDROID_RELEASE_KEY_ALIAS missing"
+                }
+                keyPassword = requireNotNull(System.getenv("ANDROID_RELEASE_KEY_PASSWORD")) {
+                    "ANDROID_RELEASE_KEY_PASSWORD missing"
+                }
+            }
+        }
+    }
+    buildTypes {
+        getByName("debug") {
+            if (!stableKeystorePath.isNullOrBlank()) {
                 signingConfig = signingConfigs.getByName("stableTest")
+            }
+        }
+        getByName("release") {
+            isDebuggable = false
+            isMinifyEnabled = false
+            if (!releaseKeystorePath.isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
             }
         }
     }
