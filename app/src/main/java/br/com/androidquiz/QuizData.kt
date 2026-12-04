@@ -8,14 +8,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Base64
 
-/** Comentário opcional associado à questão. Pode identificar professor ou outra fonte. */
-data class QuestionComment(val text: String, val author: String? = null) {
-    fun toJson(): JSONObject = JSONObject().apply {
-        put("texto", text)
-        author?.takeIf { it.isNotBlank() }?.let { put("autor", it) }
-    }
-}
-
 data class QuizQuestion(
     val number: Int,
     val title: String,
@@ -24,7 +16,6 @@ data class QuizQuestion(
     val answer: Int,
     val explanation: String,
     val images: List<String>,
-    val comments: List<QuestionComment> = emptyList(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("numero", number)
@@ -32,11 +23,8 @@ data class QuizQuestion(
         put("temas", JSONArray(subjects))
         put("opcoes", JSONArray(options))
         put("gabarito", answer)
-        put("explicacao", explanation)
+        put("comentario", explanation)
         put("imagens", JSONArray(images))
-        if (comments.isNotEmpty()) put("comentarios", JSONArray().apply {
-            comments.forEach { put(it.toJson()) }
-        })
     }
 
     fun toPortableJson(): JSONObject = JSONObject().apply {
@@ -46,11 +34,8 @@ data class QuizQuestion(
         put("tipo", "objetiva")
         put("opcoes", JSONArray(options))
         put("gabarito", "Opção ${'A' + answer}")
-        if (explanation.isNotBlank()) put("explicacao", explanation)
+        if (explanation.isNotBlank()) put("comentario", explanation)
         if (images.isNotEmpty()) put("imagens", JSONArray(images))
-        if (comments.isNotEmpty()) put("comentarios", JSONArray().apply {
-            comments.forEach { put(it.toJson()) }
-        })
     }
 
     companion object {
@@ -60,9 +45,8 @@ data class QuizQuestion(
             subjects = obj.optJSONArray("temas")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty(),
             options = obj.getJSONArray("opcoes").let { a -> (0 until a.length()).map(a::getString) },
             answer = obj.getInt("gabarito"),
-            explanation = obj.optString("explicacao"),
-            images = obj.optJSONArray("imagens")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty(),
-            comments = QuestionCommentCodec.read(obj)
+            explanation = QuestionCommentCodec.read(obj),
+            images = obj.optJSONArray("imagens")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty()
         )
     }
 }
@@ -149,39 +133,39 @@ data class BackupRestoreResult(
 class BankFormatException(message: String) : IllegalArgumentException(message)
 
 /**
- * Comentários externos podem ser texto, objeto com autor ou lista de entradas.
- * Campos desconhecidos não interferem na questão; formatos inválidos são rejeitados.
+ * Um comentário opcional por questão, independente do nome do campo no JSON.
+ * Aceita campos históricos e combina dados legados sem perder texto na migração.
  */
 object QuestionCommentCodec {
-    private val names = listOf("comentarios", "comentários", "comments", "comentario", "comentário", "comment")
+    private val keys = listOf("comentario", "comentário", "comentarios", "comentários", "comment", "comments", "explicacao", "explicação", "explanation")
+    private val textKeys = listOf("texto", "text", "conteudo", "conteúdo", "content", "comentario", "comment", "body")
+    private val authorKeys = listOf("autor", "author", "professor", "responsavel", "responsável", "fonte")
 
-    fun read(obj: JSONObject): List<QuestionComment> {
-        val field = names.firstOrNull { obj.has(it) && !obj.isNull(it) } ?: return emptyList()
-        val value = obj.get(field)
-        val entries = when (value) {
-            is JSONArray -> {
-                if (value.length() > 100) throw BankFormatException("Mais de 100 comentários em uma questão")
-                (0 until value.length()).map { value.get(it) }
+    private fun asText(value: Any?): String = when (value) {
+        null, JSONObject.NULL -> ""
+        is String -> value.trim()
+        is JSONObject -> {
+            val text = textKeys.firstNotNullOfOrNull { k ->
+                if (value.has(k) && !value.isNull(k)) value.optString(k).trim().takeIf { it.isNotEmpty() } else null
+            } ?: throw BankFormatException("Comentário sem texto")
+            val author = authorKeys.firstNotNullOfOrNull { k ->
+                if (value.has(k) && !value.isNull(k)) value.optString(k).trim().takeIf { it.isNotEmpty() } else null
             }
-            else -> listOf(value)
+            if (author == null) text else "$author: $text"
         }
-        return entries.mapNotNull { entry ->
-            when (entry) {
-                is String -> entry.trim().takeIf { it.isNotEmpty() }?.let { QuestionComment(it) }
-                is JSONObject -> {
-                    val text = listOf("texto", "text", "conteudo", "conteúdo", "content", "comentario", "comment", "body")
-                        .firstNotNullOfOrNull { key ->
-                            entry.optString(key).trim().takeIf { entry.has(key) && it.isNotEmpty() }
-                        } ?: throw BankFormatException("Comentário sem texto")
-                    val author = listOf("autor", "author", "professor", "responsavel", "responsável", "fonte")
-                        .firstNotNullOfOrNull { key ->
-                            entry.optString(key).trim().takeIf { entry.has(key) && it.isNotEmpty() }
-                        }
-                    QuestionComment(text, author)
-                }
-                else -> throw BankFormatException("Comentário deve ser texto ou objeto com texto")
-            }
+        is JSONArray -> {
+            if (value.length() > 100) throw BankFormatException("Mais de 100 entradas de comentário")
+            (0 until value.length()).map { asText(value.get(it)) }.filter { it.isNotBlank() }.joinToString("\n\n")
         }
+        else -> throw BankFormatException("Comentário deve ser texto ou objeto com texto")
+    }
+
+    fun read(obj: JSONObject): String {
+        val values = keys.mapNotNull { key ->
+            if (obj.has(key) && !obj.isNull(key)) asText(obj.get(key)).takeIf { it.isNotBlank() } else null
+        }.distinct()
+        // Mesmo bancos antigos com campos duplicados passam a conter um único texto.
+        return values.joinToString("\n\n")
     }
 }
 
@@ -251,13 +235,12 @@ object QuestionParser {
                     subjects = subjects,
                     options = options,
                     answer = answer,
-                    explanation = obj.firstText("explicacao", "explanation"),
-                    images = images,
-                    comments = try {
+                    explanation = try {
                         QuestionCommentCodec.read(obj)
                     } catch (e: BankFormatException) {
                         throw BankFormatException("Questão ${i + 1}: ${e.message}")
-                    }
+                    },
+                    images = images
                 )
             )
         }
