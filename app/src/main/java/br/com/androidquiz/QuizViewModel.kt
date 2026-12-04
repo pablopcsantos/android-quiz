@@ -438,15 +438,18 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         val selected = session.draftSelections[item.ordinal] ?: return
         val isCorrect = selected == item.question.answer
 
+        // Confirma visualmente de imediato para evitar que um avanço rápido de tela
+        // deixe a última resposta fora do resumo enquanto o SQLite é atualizado.
+        _uiState.update { state ->
+            val cur = state.activeSession ?: return@update state
+            if (cur.bankId != session.bankId) return@update state
+            state.copy(
+                activeSession = cur.copy(confirmedOrdinals = cur.confirmedOrdinals + item.ordinal)
+            )
+        }
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 store.record(session.bankId, item.ordinal, selected, isCorrect)
-            }
-            _uiState.update { state ->
-                val cur = state.activeSession ?: return@update state
-                state.copy(
-                    activeSession = cur.copy(confirmedOrdinals = cur.confirmedOrdinals + item.ordinal)
-                )
             }
             refreshAllData()
         }
