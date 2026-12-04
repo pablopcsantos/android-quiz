@@ -133,7 +133,31 @@ fun BanksHomeContent(
             )
         }
 
-        if (state.banks.isEmpty()) {
+        if (state.catalogWarning != null) {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                    Text(
+                        state.catalogWarning,
+                        modifier = Modifier.padding(16.dp),
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+            }
+        }
+
+        if (state.loadingBanks) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text("Carregando bancos salvos no dispositivo…")
+                }
+            }
+        } else if (state.banks.isEmpty()) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
