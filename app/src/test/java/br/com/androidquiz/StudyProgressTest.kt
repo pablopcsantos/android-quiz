@@ -49,8 +49,8 @@ class StudyProgressTest {
         assertEquals(2, daily.single().correct)
         assertEquals(10, daily.single().averageSeconds)
         val topics = StudyHistoryAnalytics.byTopic(attempts, mapOf(
-            (1L to 0) to listOf("Pediatria", "Medicina"),
-            (1L to 1) to listOf("Medicina")
+            (1L to "q1") to listOf("Pediatria", "Medicina"),
+            (1L to "q2") to listOf("Medicina")
         ))
         assertEquals(2, topics.size)
         assertEquals(3, topics.first { it.subject == "Medicina" }.attempts)
