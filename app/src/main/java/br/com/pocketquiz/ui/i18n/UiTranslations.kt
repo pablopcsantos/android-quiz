@@ -29,6 +29,7 @@ object UiTranslations {
         "Modo da sessão" to Pair("Session mode", "Modo de sesión"),
         "Estudo livre" to Pair("Study mode", "Estudio libre"),
         "Simulado" to Pair("Mock exam", "Simulacro"),
+        "Simulados" to Pair("Mock exams", "Simulacros"),
         "Revisão" to Pair("Review", "Revisión"),
         "Estudo" to Pair("Study", "Estudio"),
         "Duração do simulado" to Pair("Exam duration", "Duración del simulacro"),
@@ -134,6 +135,7 @@ object UiTranslations {
         "Inclui todas as tentativas, não apenas a resposta mais recente da questão." to Pair("Includes all attempts, not only the most recent answer to each question.", "Incluye todos los intentos, no solo la respuesta más reciente a cada pregunta."),
         "Simulados cronometrados recentes" to Pair("Recent timed exams", "Simulacros recientes"),
         "Nenhuma questão favoritada" to Pair("No favorite questions", "Ninguna pregunta favorita"),
+        "Toque na estrela durante o estudo, simulado ou listagem do banco para salvar questões importantes para revisão." to Pair("Tap the star while studying, taking an exam or browsing a bank to save important questions for review.", "Toca la estrella durante el estudio, un simulacro o al explorar un banco para guardar preguntas importantes para repasar."),
         "Remover dos favoritos" to Pair("Remove from favorites", "Quitar de favoritas"),
         "Favoritar questão" to Pair("Add question to favorites", "Añadir pregunta a favoritas"),
         "Remover favorito" to Pair("Remove favorite", "Quitar favorita"),
@@ -160,6 +162,7 @@ object UiTranslations {
     private data class Template(val pattern: Regex, val en: String, val es: String)
     private val dynamic = listOf(
         Template(Regex("""^(\d+) banco\(s\) · (\d+) questões$"""), "$1 bank(s) · $2 questions", "$1 banco(s) · $2 preguntas"),
+        Template(Regex("""^(\d+) banco\(s\) · (\d+) resposta\(s\) · (\d+) favorita\(s\) · (\d+) simulado\(s\)$"""), "$1 bank(s) · $2 answer(s) · $3 favorite(s) · $4 exam(s)", "$1 banco(s) · $2 respuesta(s) · $3 favorita(s) · $4 simulacro(s)"),
         Template(Regex("""^(\d+) questões · (\d+) respondidas$"""), "$1 questions · $2 answered", "$1 preguntas · $2 respondidas"),
         Template(Regex("""^(\d+) questões$"""), "$1 questions", "$1 preguntas"),
         Template(Regex("""^(\d+) disponíveis$"""), "$1 available", "$1 disponibles"),
