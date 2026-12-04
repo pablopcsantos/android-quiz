@@ -1,5 +1,6 @@
 package br.com.androidquiz.ui.screens
 
+import br.com.androidquiz.ui.i18n.Text
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.animation.AnimatedVisibility
