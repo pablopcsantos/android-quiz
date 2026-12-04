@@ -23,27 +23,29 @@ A partir da versão com esta documentação, o workflow aceita **assinatura est�
 1. Em uma máquina confiável, com JDK instalado, gere uma chave dedicada **somente para testes**:
 
    ```bash
-   keytool -genkeypair -v -keystore android-quiz-test.jks -storetype PKCS12 -alias androidquiztest -keyalg RSA -keysize 3072 -validity 3650
+   keytool -genkeypair -v -keystore pocketquiz-test.jks -storetype PKCS12 -alias pocketquiztest -keyalg RSA -keysize 3072 -validity 3650
    ```
 
 2. Converta o arquivo binário para **Base64 sem quebras de linha**. No Linux:
 
    ```bash
-   base64 -w 0 android-quiz-test.jks
+   base64 -w 0 pocketquiz-test.jks
    ```
 
    No PowerShell:
 
    ```powershell
-   [Convert]::ToBase64String([IO.File]::ReadAllBytes("android-quiz-test.jks"))
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("pocketquiz-test.jks"))
    ```
 
 3. No GitHub, abra **Settings → Secrets and variables → Actions** e cadastre os quatro segredos:
 
    - `ANDROID_STABLE_KEYSTORE_BASE64` — conteúdo Base64 do keystore
    - `ANDROID_STABLE_KEYSTORE_PASSWORD` — senha do keystore
-   - `ANDROID_STABLE_KEY_ALIAS` — alias, por exemplo `androidquiztest`
+   - `ANDROID_STABLE_KEY_ALIAS` — alias, por exemplo `pocketquiztest`
    - `ANDROID_STABLE_KEY_PASSWORD` — senha da chave
+
+**Importante:** se você já criou uma chave de teste anteriormente, reutilize **a mesma chave e alias**. Renomear o arquivo existente ou gerar uma nova chave não mantém a assinatura digital; as instruções acima são apenas para uma instalação nova. A ausência desses segredos mantém o aviso **Assinatura de teste temporária** no GitHub Actions, intencionalmente.
 
 4. Inicie uma compilação e confirme que o aviso de assinatura temporária não apareceu. Em builds seguintes, use sempre **a mesma chave**, o mesmo `applicationId` e o mesmo canal de instalação. **Nunca publique o arquivo .jks nem os segredos no código**.
 
