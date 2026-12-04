@@ -8,6 +8,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Base64
 
+/** Comentário opcional associado à questão. Pode identificar professor ou outra fonte. */
+data class QuestionComment(val text: String, val author: String? = null) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("texto", text)
+        author?.takeIf { it.isNotBlank() }?.let { put("autor", it) }
+    }
+}
+
 data class QuizQuestion(
     val number: Int,
     val title: String,
@@ -16,6 +24,7 @@ data class QuizQuestion(
     val answer: Int,
     val explanation: String,
     val images: List<String>,
+    val comments: List<QuestionComment> = emptyList(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("numero", number)
@@ -25,6 +34,9 @@ data class QuizQuestion(
         put("gabarito", answer)
         put("explicacao", explanation)
         put("imagens", JSONArray(images))
+        if (comments.isNotEmpty()) put("comentarios", JSONArray().apply {
+            comments.forEach { put(it.toJson()) }
+        })
     }
 
     fun toPortableJson(): JSONObject = JSONObject().apply {
@@ -36,6 +48,9 @@ data class QuizQuestion(
         put("gabarito", "Opção ${'A' + answer}")
         if (explanation.isNotBlank()) put("explicacao", explanation)
         if (images.isNotEmpty()) put("imagens", JSONArray(images))
+        if (comments.isNotEmpty()) put("comentarios", JSONArray().apply {
+            comments.forEach { put(it.toJson()) }
+        })
     }
 
     companion object {
@@ -46,7 +61,8 @@ data class QuizQuestion(
             options = obj.getJSONArray("opcoes").let { a -> (0 until a.length()).map(a::getString) },
             answer = obj.getInt("gabarito"),
             explanation = obj.optString("explicacao"),
-            images = obj.optJSONArray("imagens")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty()
+            images = obj.optJSONArray("imagens")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty(),
+            comments = QuestionCommentCodec.read(obj)
         )
     }
 }
@@ -132,6 +148,43 @@ data class BackupRestoreResult(
 
 class BankFormatException(message: String) : IllegalArgumentException(message)
 
+/**
+ * Comentários externos podem ser texto, objeto com autor ou lista de entradas.
+ * Campos desconhecidos não interferem na questão; formatos inválidos são rejeitados.
+ */
+object QuestionCommentCodec {
+    private val names = listOf("comentarios", "comentários", "comments", "comentario", "comentário", "comment")
+
+    fun read(obj: JSONObject): List<QuestionComment> {
+        val field = names.firstOrNull { obj.has(it) && !obj.isNull(it) } ?: return emptyList()
+        val value = obj.get(field)
+        val entries = when (value) {
+            is JSONArray -> {
+                if (value.length() > 100) throw BankFormatException("Mais de 100 comentários em uma questão")
+                (0 until value.length()).map { value.get(it) }
+            }
+            else -> listOf(value)
+        }
+        return entries.mapNotNull { entry ->
+            when (entry) {
+                is String -> entry.trim().takeIf { it.isNotEmpty() }?.let { QuestionComment(it) }
+                is JSONObject -> {
+                    val text = listOf("texto", "text", "conteudo", "conteúdo", "content", "comentario", "comment", "body")
+                        .firstNotNullOfOrNull { key ->
+                            entry.optString(key).trim().takeIf { entry.has(key) && it.isNotEmpty() }
+                        } ?: throw BankFormatException("Comentário sem texto")
+                    val author = listOf("autor", "author", "professor", "responsavel", "responsável", "fonte")
+                        .firstNotNullOfOrNull { key ->
+                            entry.optString(key).trim().takeIf { entry.has(key) && it.isNotEmpty() }
+                        }
+                    QuestionComment(text, author)
+                }
+                else -> throw BankFormatException("Comentário deve ser texto ou objeto com texto")
+            }
+        }
+    }
+}
+
 /** Importação local, sem serviços ou permissões de Internet. */
 object QuestionParser {
     private fun JSONObject.firstText(vararg names: String): String =
@@ -198,8 +251,13 @@ object QuestionParser {
                     subjects = subjects,
                     options = options,
                     answer = answer,
-                    explanation = obj.firstText("explicacao", "comentario", "explanation", "comment"),
-                    images = images
+                    explanation = obj.firstText("explicacao", "explanation"),
+                    images = images,
+                    comments = try {
+                        QuestionCommentCodec.read(obj)
+                    } catch (e: BankFormatException) {
+                        throw BankFormatException("Questão ${i + 1}: ${e.message}")
+                    }
                 )
             )
         }
