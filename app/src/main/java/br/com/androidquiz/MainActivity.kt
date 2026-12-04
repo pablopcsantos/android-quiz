@@ -1,9 +1,11 @@
 package br.com.androidquiz
 
+import android.content.Context
 import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.util.Base64
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,9 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
@@ -45,6 +51,9 @@ private data class SessionQuestion(val ordinal: Int, val question: QuizQuestion)
 @Composable
 private fun QuizScreen(store: QuizStore) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val bundledTestBanks = remember(context) { TestBankAssets.listAvailable(context) }
+
     var banks by remember { mutableStateOf(store.banks()) }
     var bank by remember { mutableStateOf<QuestionBank?>(null) }
     var allQuestions by remember { mutableStateOf(emptyList<QuizQuestion>()) }
@@ -58,22 +67,92 @@ private fun QuizScreen(store: QuizStore) {
     var revealed by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf(false) }
+    var showTestBanksDialog by remember { mutableStateOf(false) }
+    var showPasteJsonDialog by remember { mutableStateOf(false) }
+    var pasteBankName by remember { mutableStateOf("") }
+    var pasteJsonText by remember { mutableStateOf("") }
+    var pasteError by remember { mutableStateOf<String?>(null) }
+    var importing by remember { mutableStateOf(false) }
+
+    fun importFromJsonText(name: String, text: String, onSuccess: (() -> Unit)? = null) {
+        if (importing) return
+        importing = true
+        scope.launch {
+            try {
+                if (text.length > 50_000_000) error("Limite de 50 MB por arquivo")
+                val importedCount = withContext(Dispatchers.IO) {
+                    val imported = QuestionParser.parse(text)
+                    store.importBank(name, imported)
+                    imported.size
+                }
+                banks = withContext(Dispatchers.IO) { store.banks() }
+                message = "Importadas $importedCount questões de $name."
+                onSuccess?.invoke()
+            } catch (e: Exception) {
+                message = "Importação não concluída: ${e.message}"
+            } finally {
+                importing = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("android_quiz_prefs", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("initial_test_bank_seeded", false)) {
+            if (banks.isEmpty()) {
+                val defaultBank = bundledTestBanks.firstOrNull { it.assetPath.startsWith("HRPP-2024") }
+                    ?: bundledTestBanks.firstOrNull()
+                if (defaultBank != null) {
+                    runCatching {
+                        val text = withContext(Dispatchers.IO) {
+                            TestBankAssets.readText(context, defaultBank.assetPath)
+                        }
+                        val imported = withContext(Dispatchers.IO) {
+                            val parsed = QuestionParser.parse(text)
+                            store.importBank(defaultBank.displayName, parsed)
+                            parsed.size
+                        }
+                        banks = withContext(Dispatchers.IO) { store.banks() }
+                        message = "Banco de teste ${defaultBank.displayName} ($imported questões) pronto para uso."
+                    }
+                }
+            }
+            prefs.edit().putBoolean("initial_test_bank_seeded", true).apply()
+        }
+    }
+
+    BackHandler(enabled = session.isNotEmpty() || bank != null) {
+        if (session.isNotEmpty()) session = emptyList()
+        else bank = null
+        message = null
+    }
 
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            try {
-                val text = context.contentResolver.openInputStream(uri)?.use { input ->
-                    BufferedReader(InputStreamReader(input, Charsets.UTF_8)).readText()
-                } ?: error("Não foi possível abrir o arquivo")
-                if (text.length > 50_000_000) error("Limite de 50 MB por arquivo")
-                val imported = QuestionParser.parse(text)
-                val name = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
-                    ?.ifBlank { "Banco importado" } ?: "Banco importado"
-                store.importBank(name, imported)
-                banks = store.banks()
-                message = "Importadas ${imported.size} questões de ${name}."
-            } catch (e: Exception) {
-                message = "Importação não concluída: ${e.message}"
+            scope.launch {
+                if (importing) return@launch
+                importing = true
+                try {
+                    val text = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            BufferedReader(InputStreamReader(input, Charsets.UTF_8)).readText()
+                        } ?: error("Não foi possível abrir o arquivo")
+                    }
+                    if (text.length > 50_000_000) error("Limite de 50 MB por arquivo")
+                    val name = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
+                        ?.ifBlank { "Banco importado" } ?: "Banco importado"
+                    val importedCount = withContext(Dispatchers.IO) {
+                        val imported = QuestionParser.parse(text)
+                        store.importBank(name, imported)
+                        imported.size
+                    }
+                    banks = withContext(Dispatchers.IO) { store.banks() }
+                    message = "Importadas $importedCount questões de $name."
+                } catch (e: Exception) {
+                    message = "Importação não concluída: ${e.message}"
+                } finally {
+                    importing = false
+                }
             }
         }
     }
@@ -82,14 +161,20 @@ private fun QuizScreen(store: QuizStore) {
         TopAppBar(title = { Text(if (session.isNotEmpty()) "Resolver questões" else if (bank != null) "Preparar estudo" else "Android Quiz") },
             navigationIcon = {
                 if (session.isNotEmpty() || bank != null)
-                    TextButton(onClick = {
-                        if (session.isNotEmpty()) session = emptyList()
-                        else bank = null
-                        message = null
-                    }) { Text("Voltar") }
+                    TextButton(
+                        onClick = {
+                            if (session.isNotEmpty()) session = emptyList()
+                            else bank = null
+                            message = null
+                        },
+                        modifier = Modifier.testTag("back_button")
+                    ) { Text("Voltar") }
             })
     }) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 16.dp)) {
+            if (importing) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().padding(bottom = 8.dp))
+            }
             if (message != null) {
                 Text(message.orEmpty(), color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(8.dp))
@@ -128,7 +213,7 @@ private fun QuizScreen(store: QuizStore) {
                                 store.record(bank!!.id, item.ordinal, currentSelection, currentSelection == question.answer)
                                 answers = store.answers(bank!!.id)
                                 revealed = true
-                            }, enabled = currentSelection >= 0, modifier = Modifier.fillMaxWidth()) { Text("Confirmar resposta") }
+                            }, enabled = currentSelection >= 0, modifier = Modifier.fillMaxWidth().testTag("confirm_answer_button")) { Text("Confirmar resposta") }
                         } else {
                             Text(if (currentSelection == question.answer) "Resposta correta" else "Resposta incorreta",
                                 fontWeight = FontWeight.Bold,
@@ -203,9 +288,9 @@ private fun QuizScreen(store: QuizStore) {
                             currentSelection = -1
                             revealed = false
                             message = null
-                        }, enabled = candidates.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Começar estudo") }
+                        }, enabled = candidates.isNotEmpty(), modifier = Modifier.fillMaxWidth().testTag("start_study_button")) { Text("Começar estudo") }
                         Spacer(Modifier.height(12.dp))
-                        OutlinedButton(onClick = { deleting = true }, modifier = Modifier.fillMaxWidth()) { Text("Excluir banco") }
+                        OutlinedButton(onClick = { deleting = true }, modifier = Modifier.fillMaxWidth().testTag("delete_bank_button")) { Text("Excluir banco") }
                         if (deleting) {
                             AlertDialog(onDismissRequest = { deleting = false },
                                 title = { Text("Excluir ${bank!!.name}?") },
@@ -216,23 +301,47 @@ private fun QuizScreen(store: QuizStore) {
                                         banks = store.banks()
                                         bank = null
                                         deleting = false
-                                    }) { Text("Excluir") }
+                                    }, modifier = Modifier.testTag("confirm_delete_button")) { Text("Excluir") }
                                 },
                                 dismissButton = { TextButton(onClick = { deleting = false }) { Text("Cancelar") } })
                         }
                     }
                 }
                 else -> {
-                    Button(onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) },
-                        modifier = Modifier.fillMaxWidth()) { Text("Importar banco JSON do dispositivo") }
+                    Button(
+                        onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) },
+                        enabled = !importing,
+                        modifier = Modifier.fillMaxWidth().testTag("import_device_button")
+                    ) { Text("Importar banco JSON do dispositivo") }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (bundledTestBanks.isNotEmpty()) {
+                            OutlinedButton(
+                                onClick = { showTestBanksDialog = true },
+                                enabled = !importing,
+                                modifier = Modifier.weight(1f).testTag("import_test_bank_button")
+                            ) { Text("Banco de teste") }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                pasteError = null
+                                showPasteJsonDialog = true
+                            },
+                            enabled = !importing,
+                            modifier = Modifier.weight(1f).testTag("paste_json_button")
+                        ) { Text("Colar JSON") }
+                    }
                     Spacer(Modifier.height(12.dp))
-                    Text("Sem conta e sem Internet. Selecione um arquivo .json baixado previamente ou compartilhado com seu aparelho.",
+                    Text("Sem conta e sem Internet. Selecione um arquivo .json do aparelho, use um banco de teste incluído ou cole um JSON diretamente no simulador.",
                         style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(18.dp))
                     Text("Meus bancos", style = MaterialTheme.typography.titleMedium)
                     if (banks.isEmpty()) {
                         Spacer(Modifier.height(12.dp))
-                        Text("Nenhum banco importado. Use o botão acima para adicionar uma prova.")
+                        Text("Nenhum banco importado. Use os botões acima para adicionar uma prova.")
                     } else {
                         LazyColumn {
                             items(banks, key = { it.id }) { entry ->
@@ -243,7 +352,7 @@ private fun QuizScreen(store: QuizStore) {
                                     topic = "Todos"
                                     onlyMissed = false
                                     message = null
-                                }, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                                }, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp).testTag("bank_card_${entry.id}")) {
                                     Column(Modifier.padding(16.dp)) {
                                         Text(entry.name, fontWeight = FontWeight.SemiBold)
                                         Text("${entry.count} questões")
@@ -255,6 +364,113 @@ private fun QuizScreen(store: QuizStore) {
                 }
             }
         }
+    }
+
+    if (showTestBanksDialog) {
+        AlertDialog(
+            onDismissRequest = { showTestBanksDialog = false },
+            title = { Text("Carregar banco de teste") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Escolha um banco incluído para testar no simulador:",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    bundledTestBanks.forEach { item ->
+                        OutlinedCard(
+                            onClick = {
+                                showTestBanksDialog = false
+                                scope.launch {
+                                    runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            TestBankAssets.readText(context, item.assetPath)
+                                        }
+                                    }.onSuccess { text ->
+                                        importFromJsonText(item.displayName, text)
+                                    }.onFailure { e ->
+                                        message = "Não foi possível ler o banco de teste: ${e.message}"
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().testTag("bundled_bank_${item.assetPath}")
+                        ) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(item.displayName, fontWeight = FontWeight.SemiBold)
+                                Text(item.subtitle, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showTestBanksDialog = false }) { Text("Fechar") }
+            }
+        )
+    }
+
+    if (showPasteJsonDialog) {
+        AlertDialog(
+            onDismissRequest = { showPasteJsonDialog = false },
+            title = { Text("Colar banco JSON") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = pasteBankName,
+                        onValueChange = { pasteBankName = it },
+                        label = { Text("Nome do banco (opcional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("paste_bank_name_input")
+                    )
+                    OutlinedTextField(
+                        value = pasteJsonText,
+                        onValueChange = {
+                            pasteJsonText = it
+                            pasteError = null
+                        },
+                        label = { Text("Conteúdo JSON") },
+                        minLines = 5,
+                        maxLines = 10,
+                        modifier = Modifier.fillMaxWidth().testTag("paste_json_input")
+                    )
+                    if (pasteError != null) {
+                        Text(pasteError.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val trimmed = pasteJsonText.trim()
+                        if (trimmed.isEmpty()) {
+                            pasteError = "Cole o conteúdo JSON antes de importar."
+                            return@TextButton
+                        }
+                        val name = pasteBankName.trim().ifEmpty { "Banco colado" }
+                        scope.launch {
+                            try {
+                                val count = withContext(Dispatchers.IO) {
+                                    val parsed = QuestionParser.parse(trimmed)
+                                    store.importBank(name, parsed)
+                                    parsed.size
+                                }
+                                banks = withContext(Dispatchers.IO) { store.banks() }
+                                message = "Importadas $count questões de $name."
+                                pasteBankName = ""
+                                pasteJsonText = ""
+                                pasteError = null
+                                showPasteJsonDialog = false
+                            } catch (e: Exception) {
+                                pasteError = e.message ?: "JSON inválido"
+                            }
+                        }
+                    },
+                    modifier = Modifier.testTag("confirm_paste_json_button")
+                ) { Text("Importar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPasteJsonDialog = false }) { Text("Cancelar") }
+            }
+        )
     }
 }
 

@@ -3,10 +3,11 @@ package br.com.androidquiz
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
-import java.security.MessageDigest
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.util.Base64
 
 data class QuizQuestion(
     val number: Int,
@@ -87,7 +88,7 @@ object QuestionParser {
                 }
                 val encoded = it.substringAfter(",")
                 if (encoded.length > 8_000_000) throw BankFormatException("Questão ${i + 1}: imagem muito grande")
-                try { Base64.decode(encoded, Base64.DEFAULT) }
+                try { Base64.getMimeDecoder().decode(encoded) }
                 catch (_: Exception) { throw BankFormatException("Questão ${i + 1}: Base64 inválido") }
             }
             parsed.add(QuizQuestion(number, prompt, subjects, options, answer,
@@ -199,4 +200,33 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
             writableDatabase.setTransactionSuccessful()
         } finally { writableDatabase.endTransaction() }
     }
+}
+
+data class BundledTestBank(val assetPath: String, val displayName: String, val subtitle: String)
+
+object TestBankAssets {
+    private val knownBanks = mapOf(
+        "HRPP-2024_e074d6e6.json" to ("HRPP 2024" to "50 questões (Neurologia e Pediatria, com imagens)"),
+        "exemplo-ficticio.json" to ("Exemplo fictício" to "2 questões de demonstração")
+    )
+
+    fun listAvailable(context: Context): List<BundledTestBank> {
+        val assetFiles = runCatching { context.assets.list("").orEmpty().toList() }.getOrDefault(emptyList())
+        return assetFiles
+            .filter { it.endsWith(".json", ignoreCase = true) }
+            .sortedBy { if (it.startsWith("HRPP-2024")) 0 else 1 }
+            .map { fileName ->
+                val meta = knownBanks[fileName]
+                BundledTestBank(
+                    assetPath = fileName,
+                    displayName = meta?.first ?: fileName.removeSuffix(".json"),
+                    subtitle = meta?.second ?: "Banco JSON incluído para teste"
+                )
+            }
+    }
+
+    fun readText(context: Context, assetPath: String): String =
+        context.assets.open(assetPath).use { input ->
+            BufferedReader(InputStreamReader(input, Charsets.UTF_8)).readText()
+        }
 }

@@ -27,6 +27,11 @@ android {
         }
     }
     buildFeatures { compose = true }
+    sourceSets {
+        getByName("main") {
+            assets.srcDirs("src/main/assets", "../public/assets/aistudio", "../samples")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
