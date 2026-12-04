@@ -1,4 +1,4 @@
-package br.com.androidquiz
+package br.com.pocketquiz
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

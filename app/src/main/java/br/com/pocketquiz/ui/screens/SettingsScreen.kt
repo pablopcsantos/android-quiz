@@ -1,4 +1,4 @@
-package br.com.androidquiz.ui.screens
+package br.com.pocketquiz.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -17,11 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import br.com.androidquiz.ui.i18n.Text
-import br.com.androidquiz.QuizUiState
-import br.com.androidquiz.QuestionBank
-import br.com.androidquiz.AppLanguage
-import br.com.androidquiz.ui.theme.JetBrainsMono
+import br.com.pocketquiz.ui.i18n.Text
+import br.com.pocketquiz.QuizUiState
+import br.com.pocketquiz.QuestionBank
+import br.com.pocketquiz.AppLanguage
+import br.com.pocketquiz.ui.theme.JetBrainsMono
 
 @Composable
 fun SettingsScreen(

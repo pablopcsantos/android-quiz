@@ -4,10 +4,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 android {
-    namespace = "br.com.androidquiz"
+    namespace = "br.com.pocketquiz"
     compileSdk = 35
     defaultConfig {
-        applicationId = "br.com.androidquiz"
+        applicationId = "br.com.pocketquiz"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

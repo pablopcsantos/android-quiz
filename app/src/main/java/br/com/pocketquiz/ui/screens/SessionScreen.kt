@@ -1,6 +1,6 @@
-package br.com.androidquiz.ui.screens
+package br.com.pocketquiz.ui.screens
 
-import br.com.androidquiz.ui.i18n.Text
+import br.com.pocketquiz.ui.i18n.Text
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.animation.AnimatedVisibility
@@ -35,12 +35,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import br.com.androidquiz.ActiveSessionState
-import br.com.androidquiz.SavedAnswer
-import br.com.androidquiz.SessionSummaryState
-import br.com.androidquiz.StudyMode
-import br.com.androidquiz.ui.theme.JetBrainsMono
-import br.com.androidquiz.ui.theme.QuizSemanticColors
+import br.com.pocketquiz.ActiveSessionState
+import br.com.pocketquiz.SavedAnswer
+import br.com.pocketquiz.SessionSummaryState
+import br.com.pocketquiz.StudyMode
+import br.com.pocketquiz.ui.theme.JetBrainsMono
+import br.com.pocketquiz.ui.theme.QuizSemanticColors
 import kotlin.math.ceil
 
 fun formatSeconds(totalSeconds: Int): String {
