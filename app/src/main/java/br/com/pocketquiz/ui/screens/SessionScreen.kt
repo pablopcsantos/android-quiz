@@ -234,6 +234,7 @@ fun SessionScreen(
 
             Text(
                 question.title,
+                translate = false,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -734,7 +735,7 @@ fun SessionSummaryScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(stat.subject, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stat.subject, translate = false, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 "${stat.correctCount}/${stat.totalCount} (${stat.accuracyPercent}%)",
                                 fontFamily = JetBrainsMono,
