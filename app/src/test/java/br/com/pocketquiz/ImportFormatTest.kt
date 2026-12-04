@@ -8,14 +8,16 @@ import org.junit.Test
 import java.io.File
 
 class ImportFormatTest {
-    @Test fun localImportedBankUsesOriginalFilenameAsTitle() {
-        assertEquals("ses-df-2024-r1.json", ImportedBankName.fromFile("ses-df-2024-r1.json", "opaque-id"))
-        assertEquals("UEPA Neurologia.json", ImportedBankName.fromFile("UEPA Neurologia.json"))
-        assertEquals("prova 2026.json", ImportedBankName.fromFile(null, "document:prova 2026.json"))
+    @Test fun importedBankTitleExcludesExtensionAndSeparatesHyphens() {
+        assertEquals("ses - df - 2024 - r1", ImportedBankName.fromFile("ses-df-2024-r1.json", "opaque-id"))
+        assertEquals("UEPA Neurologia", ImportedBankName.fromFile("UEPA Neurologia.json"))
+        assertEquals("prova 2026", ImportedBankName.fromFile(null, "document:prova 2026.json"))
         assertEquals("Banco importado", ImportedBankName.fromFile(null, null))
         assertEquals("Banco importado", ImportedBankName.fromFile(" ", ""))
-        assertEquals("banco.json", ImportedBankName.fromFile("folder/banco.json"))
-        assertEquals("abc.json", ImportedBankName.fromFile("abc.json\u0000"))
+        assertEquals("banco", ImportedBankName.fromFile("folder/banco.json"))
+        assertEquals("abc", ImportedBankName.fromFile("abc.json\\u0000".replace("\\u0000", "\u0000")))
+        assertEquals("simulado - 01", ImportedBankName.fromFile("simulado - 01.JSON"))
+        assertEquals("arquivo.tar", ImportedBankName.fromFile("arquivo.tar.gz"))
     }
 
     @Test fun legacyHrppFormat() {
