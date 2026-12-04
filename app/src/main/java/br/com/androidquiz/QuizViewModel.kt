@@ -343,20 +343,51 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startConfiguredSession() {
-        val state = _uiState.value
-        val bank = state.selectedBank ?: return
-        val base = filteredCandidates(state)
-        if (base.isEmpty()) return
-        val ordered = if (state.shuffleQuestions) base.shuffled() else base
-        val mode = if (state.selectedMode == StudyMode.TIMED_EXAM) StudyMode.TIMED_EXAM else StudyMode.STUDY
-        launchSession(
-            bankId = bank.id,
-            bankName = bank.name,
-            mode = mode,
-            questions = ordered,
-            startIndex = 0,
-            durationSeconds = if (mode == StudyMode.TIMED_EXAM) state.examDurationMinutes * 60 else 0
-        )
+        val requested = _uiState.value
+        val bank = requested.selectedBank ?: return
+        viewModelScope.launch {
+            // Re-read SQLite just before starting. A recent answer may have been saved
+            // after the user left the previous session, so UI state alone is not enough.
+            val (savedAnswers, lastAnswered) = try {
+                withContext(Dispatchers.IO) {
+                    store.answers(bank.id) to store.lastAnsweredOrdinal(bank.id)
+                }
+            } catch (error: Exception) {
+                showLocalStorageError(error)
+                return@launch
+            }
+            val state = _uiState.value
+            if (state.currentScreen != AppScreen.BANK_DETAIL ||
+                state.selectedBank?.id != bank.id ||
+                state.selectedTopic != requested.selectedTopic ||
+                state.questionFilter != requested.questionFilter ||
+                state.selectedMode != requested.selectedMode ||
+                state.shuffleQuestions != requested.shuffleQuestions
+            ) return@launch
+
+            val current = state.copy(bankAnswers = savedAnswers)
+            val base = filteredCandidates(current)
+            if (base.isEmpty()) return@launch
+            val ordered = if (current.shuffleQuestions) base.shuffled() else base
+            val mode = if (current.selectedMode == StudyMode.TIMED_EXAM) StudyMode.TIMED_EXAM else StudyMode.STUDY
+            val startPosition = if (mode == StudyMode.STUDY) {
+                StudyResume.nextPosition(
+                    candidateOrdinals = ordered.map { it.ordinal },
+                    answeredOrdinals = savedAnswers.keys,
+                    lastAnsweredOrdinal = lastAnswered,
+                    shuffled = current.shuffleQuestions
+                )
+            } else 0
+            _uiState.update { it.copy(bankAnswers = savedAnswers) }
+            launchSession(
+                bankId = bank.id,
+                bankName = bank.name,
+                mode = mode,
+                questions = ordered,
+                startIndex = startPosition,
+                durationSeconds = if (mode == StudyMode.TIMED_EXAM) current.examDurationMinutes * 60 else 0
+            )
+        }
     }
 
     fun openSingleQuestionInSession(
