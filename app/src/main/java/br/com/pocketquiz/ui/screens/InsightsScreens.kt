@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.pocketquiz.ui.i18n.Text
+import br.com.pocketquiz.ui.i18n.uiString
 import br.com.pocketquiz.FavoriteQuestionItem
 import br.com.pocketquiz.QuizUiState
 import br.com.pocketquiz.ui.theme.JetBrainsMono
@@ -418,7 +419,7 @@ fun FavoritesScreen(
                         ) {
                             Icon(
                                 Icons.Filled.Star,
-                                contentDescription = "Remover dos favoritos",
+                                contentDescription = uiString("Remover dos favoritos"),
                                 tint = QuizSemanticColors.favoriteGold
                             )
                         }
