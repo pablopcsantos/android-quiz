@@ -1025,80 +1025,165 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
         )
     }
 
-    fun restoreFullBackupJson(input: String): BackupRestoreResult {
+    /**
+     * Restores old and new backup versions. Exact same-name, same-question-content banks
+     * may be merged non-destructively, including reordered questions. Never delete
+     * existing banks or overwrite a more recent local answer.
+     */
+    fun restoreFullBackupJson(input: String, mergeExisting: Boolean = true): BackupRestoreResult {
         val payload = BackupCodec.decodeFullBackup(input)
+        val existingBanks = banks()
+        val existingQuestions = if (mergeExisting) existingBanks.associate { it.id to questions(it.id) } else emptyMap()
         val db = writableDatabase
         var totalQuestions = 0
         var totalAnswers = 0
         var totalFavorites = 0
         var totalSessions = 0
+        var mergedBanks = 0
+        var totalAttempts = 0
+
+        // Content fingerprint independent of order, answer-key changes, and source-specific IDs.
+        fun signature(items: List<QuizQuestion>): List<String> =
+            items.map { QuestionIdentity.forContent(it.title, it.options) }.sorted()
 
         db.beginTransaction()
         try {
             payload.banks.forEach { bank ->
-                val bankValues = ContentValues().apply {
-                    put("name", bank.name.take(200))
-                    put("created_at", bank.createdAt)
-                }
-                val newBankId = db.insertOrThrow("banks", null, bankValues)
-
-                bank.questions.forEachIndexed { index, q ->
-                    val row = ContentValues().apply {
-                        put("bank_id", newBankId)
-                        put("ordinal", index)
-                        put("payload", q.toJson().toString())
+                val sourceSignature = signature(bank.questions)
+                val existing = if (mergeExisting) existingBanks.firstOrNull { existingBank ->
+                    existingBank.name.equals(bank.name, ignoreCase = true) &&
+                        signature(existingQuestions[existingBank.id].orEmpty()) == sourceSignature
+                } else null
+                val targetId: Long
+                val targetQuestions: List<QuizQuestion>
+                if (existing != null) {
+                    targetId = existing.id
+                    targetQuestions = existingQuestions[existing.id].orEmpty()
+                    mergedBanks++
+                    recordBankEvent(db, targetId, "BACKUP_PROGRESS_MERGED")
+                } else {
+                    targetId = db.insertOrThrow("banks", null, ContentValues().apply {
+                        put("name", bank.name.take(200))
+                        put("created_at", bank.createdAt)
+                    })
+                    targetQuestions = bank.questions
+                    bank.questions.forEachIndexed { index, q ->
+                        db.insertOrThrow("questions", null, ContentValues().apply {
+                            put("bank_id", targetId)
+                            put("ordinal", index)
+                            put("payload", q.toJson().toString())
+                        })
+                        totalQuestions++
                     }
-                    db.insertOrThrow("questions", null, row)
-                    totalQuestions++
+                    recordBankEvent(db, targetId, "RESTORE_IMPORT")
                 }
 
-                bank.answers.forEach { ans ->
-                    val row = ContentValues().apply {
-                        put("bank_id", newBankId)
-                        put("ordinal", ans.ordinal)
-                        put("selected", ans.selected)
-                        put("correct", if (ans.correct) 1 else 0)
-                    }
-                    db.insertWithOnConflict("answers", null, row, SQLiteDatabase.CONFLICT_REPLACE)
+                // Match duplicate content by occurrence, not only by ID, so reorder is safe.
+                val byFingerprint = targetQuestions.withIndex().groupBy {
+                    QuestionIdentity.forContent(it.value.title, it.value.options)
+                }
+                val used = mutableMapOf<String, Int>()
+                val targetOrdinal = bank.questions.map { sourceQuestion ->
+                    val key = QuestionIdentity.forContent(sourceQuestion.title, sourceQuestion.options)
+                    val position = used.getOrDefault(key, 0)
+                    used[key] = position + 1
+                    byFingerprint[key]?.getOrNull(position)?.index ?: -1
+                }
+                val oldAnswers = if (existing != null) answers(targetId) else emptyMap()
+                val oldAttemptTimes = if (existing != null) attempts(targetId)
+                    .groupBy { it.ordinal }.mapValues { (_, values) -> values.maxOf { it.answeredAt } } else emptyMap()
+                val newAttemptTimes = bank.attempts.groupBy { targetOrdinal.getOrNull(it.ordinal) ?: -1 }
+                    .mapValues { (_, values) -> values.maxOf { it.answeredAt } }
+
+                bank.answers.forEach { answer ->
+                    val ordinal = targetOrdinal.getOrNull(answer.ordinal) ?: -1
+                    if (ordinal !in targetQuestions.indices) return@forEach
+                    val lastLocal = oldAttemptTimes[ordinal] ?: Long.MAX_VALUE
+                    val incomingLast = newAttemptTimes[ordinal] ?: Long.MIN_VALUE
+                    if (existing != null && ordinal in oldAnswers && incomingLast <= lastLocal) return@forEach
+                    val corrected = answer.selected == targetQuestions[ordinal].answer
+                    db.insertWithOnConflict("answers", null, ContentValues().apply {
+                        put("bank_id", targetId); put("ordinal", ordinal)
+                        put("selected", answer.selected); put("correct", if (corrected) 1 else 0)
+                    }, SQLiteDatabase.CONFLICT_REPLACE)
                     totalAnswers++
                 }
 
-                bank.favorites.forEach { ordinal ->
-                    val row = ContentValues().apply {
-                        put("bank_id", newBankId)
-                        put("ordinal", ordinal)
+                bank.favorites.forEach { originalOrdinal ->
+                    val ordinal = targetOrdinal.getOrNull(originalOrdinal) ?: -1
+                    if (ordinal !in targetQuestions.indices) return@forEach
+                    val result = db.insertWithOnConflict("favorites", null, ContentValues().apply {
+                        put("bank_id", targetId); put("ordinal", ordinal)
                         put("created_at", System.currentTimeMillis())
-                    }
-                    db.insertWithOnConflict("favorites", null, row, SQLiteDatabase.CONFLICT_REPLACE)
-                    totalFavorites++
+                    }, SQLiteDatabase.CONFLICT_IGNORE)
+                    if (result != -1L) totalFavorites++
                 }
 
+                bank.attempts.forEach { attempt ->
+                    val ordinal = targetOrdinal.getOrNull(attempt.ordinal) ?: -1
+                    if (ordinal !in targetQuestions.indices) return@forEach
+                    val targetQuestion = targetQuestions[ordinal]
+                    if (attempt.selected !in targetQuestion.options.indices) return@forEach
+                    val before = db.rawQuery(
+                        "SELECT 1 FROM answer_attempts WHERE token=? LIMIT 1",
+                        arrayOf(attempt.token)
+                    ).use { it.moveToFirst() }
+                    if (!before) {
+                        insertAttempt(db, AnswerAttempt(
+                            attempt.token, targetId, targetQuestion.id, ordinal,
+                            attempt.selected, attempt.selected == targetQuestion.answer,
+                            attempt.answeredAt, attempt.elapsedSeconds.coerceAtLeast(0), attempt.mode
+                        ))
+                        totalAttempts++
+                    }
+                }
+
+                val targetIds = targetQuestions.map { it.id }.toSet()
+                val currentSchedules = if (existing != null) reviewSchedules(targetId)
+                    .associateBy { it.questionId } else emptyMap()
+                bank.reviewSchedules.forEach { schedule ->
+                    val sourceIdx = bank.questions.indexOfFirst { it.id == schedule.questionId }
+                    val ordinal = targetOrdinal.getOrNull(sourceIdx) ?: -1
+                    val targetQuestionId = targetQuestions.getOrNull(ordinal)?.id ?: return@forEach
+                    if (targetQuestionId !in targetIds) return@forEach
+                    val previous = currentSchedules[targetQuestionId]
+                    if (previous == null || schedule.lastAnsweredAt > previous.lastAnsweredAt) {
+                        insertReviewSchedule(db, targetId, schedule.copy(questionId = targetQuestionId))
+                    }
+                }
+
+                val seenSessions = if (existing != null) examSessions(targetId).map {
+                    listOf(it.completedAt, it.totalQuestions, it.answeredCount,
+                        it.correctCount, it.elapsedSeconds)
+                }.toMutableSet() else mutableSetOf()
                 bank.examSessions.forEach { session ->
-                    val row = ContentValues().apply {
-                        put("bank_id", newBankId)
-                        put("bank_name", bank.name.take(200))
+                    val key = listOf(session.completedAt, session.totalQuestions,
+                        session.answeredCount, session.correctCount, session.elapsedSeconds)
+                    if (!seenSessions.add(key)) return@forEach
+                    db.insertOrThrow("exam_sessions", null, ContentValues().apply {
+                        put("bank_id", targetId)
+                        put("bank_name", if (existing != null) existing.name else bank.name.take(200))
                         put("total_questions", session.totalQuestions)
                         put("answered_count", session.answeredCount)
                         put("correct_count", session.correctCount)
                         put("duration_seconds", session.durationSeconds)
                         put("elapsed_seconds", session.elapsedSeconds)
                         put("completed_at", session.completedAt)
-                    }
-                    db.insertOrThrow("exam_sessions", null, row)
+                    })
                     totalSessions++
                 }
             }
             db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-
+        } finally { db.endTransaction() }
+        rememberCatalogSize()
         return BackupRestoreResult(
-            banksImported = payload.banks.size,
+            banksImported = payload.banks.size - mergedBanks,
             questionsImported = totalQuestions,
             answersRestored = totalAnswers,
             favoritesRestored = totalFavorites,
-            examSessionsRestored = totalSessions
+            examSessionsRestored = totalSessions,
+            banksMerged = mergedBanks,
+            attemptsRestored = totalAttempts
         )
     }
 }
