@@ -156,6 +156,7 @@ fun StatsScreen(
                         ) {
                             Text(
                                 stat.subject,
+                            translate = false,
                                 style = MaterialTheme.typography.titleSmall,
                                 modifier = Modifier.weight(1f),
                                 maxLines = 1,
@@ -375,6 +376,7 @@ fun FavoritesScreen(
                             ) {
                                 Text(
                                     item.bankName,
+                            translate = false,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary,
                                     maxLines = 1,
@@ -388,6 +390,7 @@ fun FavoritesScreen(
                             }
                             Text(
                                 item.question.title,
+                        translate = false,
                                 style = MaterialTheme.typography.bodyMedium,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
