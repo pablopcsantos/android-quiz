@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.androidquiz.ui.i18n.Text
 import br.com.androidquiz.QuizUiState
 import br.com.androidquiz.QuestionBank
 import br.com.androidquiz.AppLanguage
