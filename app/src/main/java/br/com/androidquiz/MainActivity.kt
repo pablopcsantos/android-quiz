@@ -47,6 +47,27 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+// Limita a leitura *durante* a importação para evitar carregar arquivos enormes
+// antes de verificar seu tamanho. Não utiliza rede nem permissões de armazenamento amplo.
+private fun readBoundedJson(context: Context, uri: android.net.Uri): String {
+    val limit = 50_000_000
+    val builder = StringBuilder()
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { reader ->
+            val buffer = CharArray(8192)
+            while (true) {
+                val read = reader.read(buffer)
+                if (read < 0) break
+                if (builder.length + read > limit) {
+                    throw IllegalArgumentException("Arquivo JSON excede 50 milhões de caracteres")
+                }
+                builder.append(buffer, 0, read)
+            }
+        }
+    } ?: error("Não foi possível abrir o arquivo")
+    return builder.toString()
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,9 +97,7 @@ private fun AndroidQuizApp(viewModel: QuizViewModel = viewModel()) {
             scope.launch {
                 val readResult = runCatching {
                     withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.use { input ->
-                            BufferedReader(InputStreamReader(input, Charsets.UTF_8)).readText()
-                        } ?: error("Não foi possível abrir o arquivo")
+                        readBoundedJson(context, uri)
                     }
                 }
                 readResult.onSuccess { text ->
@@ -99,9 +118,7 @@ private fun AndroidQuizApp(viewModel: QuizViewModel = viewModel()) {
             scope.launch {
                 val readResult = runCatching {
                     withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.use { input ->
-                            BufferedReader(InputStreamReader(input, Charsets.UTF_8)).readText()
-                        } ?: error("Não foi possível abrir o arquivo")
+                        readBoundedJson(context, uri)
                     }
                 }
                 readResult.onSuccess { text ->
