@@ -130,7 +130,7 @@ Por padrão, o aplicativo desabilita o **backup automático do Android** para ev
 2. Execute **Sync Project with Gradle Files**; o SDK e dependências podem precisar de Internet **somente para a compilação**.
 3. Execute `app` num dispositivo/emulador ou gere o APK de debug.
 4. Em sistemas com Gradle instalado, use `gradle :app:testDebugUnitTest :app:assembleDebug`. Em Linux/macOS, também é possível usar `./gradlew :app:testDebugUnitTest :app:assembleDebug`.
-5. O APK de debug, após **build bem-sucedido**, estará em `app/build/outputs/apk/debug/app-debug.apk`. O [GitHub Actions](https://github.com/pablopcsantos/android-quiz/actions/workflows/android.yml) também executa testes e tenta disponibilizar o APK como artefato.
+5. O APK de debug, após **build bem-sucedido**, estará em `app/build/outputs/apk/debug/app-debug.apk`. O [GitHub Actions](https://github.com/pablopcsantos/pocket-quiz-app/actions/workflows/android.yml) também executa testes e tenta disponibilizar o APK como artefato.
 
 **Não é preciso distribuir um arquivo `debug.keystore`**: a assinatura de debug padrão do Android é gerenciada pelo ambiente de desenvolvimento.
 
