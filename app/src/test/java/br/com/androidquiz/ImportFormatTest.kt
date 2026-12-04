@@ -83,16 +83,14 @@ class ImportFormatTest {
     }
 
     @Test fun commentsAllowSingularAndPluralForms() {
-        val texts = listOf(
-            "\\"comentarios\\":\\"Observação\\",
-            "\\"comments\\":[\\"Nota um\\",\\"Nota dois\\"]",
-            "\\"comment\\":{\\"body\\":\\"Nota assinada\\",\\"author\\":\\"Dr. C\\"}"
+        val variants = listOf(
+            """[{"pergunta":"P","opcoes":["A","B"],"gabarito":"A","comentarios":"Observação"}]""",
+            """[{"pergunta":"P","opcoes":["A","B"],"gabarito":"A","comments":["Nota um","Nota dois"]}]""",
+            """[{"pergunta":"P","opcoes":["A","B"],"gabarito":"A","comment":{"body":"Nota assinada","author":"Dr. C"}}]"""
         )
         val counts = listOf(1, 2, 1)
-        texts.forEachIndexed { index, field ->
-            val q = QuestionParser.parse(
-                """[{"pergunta":"P","opcoes":["A","B"],"gabarito":"A",$field}]"""
-            ).single()
+        variants.forEachIndexed { index, json ->
+            val q = QuestionParser.parse(json).single()
             assertEquals(counts[index], q.comments.size)
         }
     }
