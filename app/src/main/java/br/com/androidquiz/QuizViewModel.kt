@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +25,8 @@ enum class QuestionFilter(val label: String) {
     ALL("Todas"),
     UNANSWERED("Não respondidas"),
     WRONG("Erradas"),
-    FAVORITES("Favoritas")
+    FAVORITES("Favoritas"),
+    DUE("Revisões de hoje")
 }
 
 data class SessionQuestion(val ordinal: Int, val question: QuizQuestion)
@@ -41,6 +43,8 @@ data class ActiveSessionState(
     val remainingSeconds: Int = 0,
     val elapsedSeconds: Int = 0,
     val timedOut: Boolean = false,
+    val questionBeganAt: Long = System.currentTimeMillis(),
+    val selectionSeconds: Map<Int, Int> = emptyMap(),
 )
 
 data class SessionSummaryState(
@@ -80,6 +84,11 @@ data class QuizUiState(
     val specialtyStats: List<SpecialtyStat> = emptyList(),
     val examHistory: List<ExamSessionRecord> = emptyList(),
     val allFavorites: List<FavoriteQuestionItem> = emptyList(),
+    val dailyHistory: List<DailyStudyStat> = emptyList(),
+    val topicHistory: List<TopicStudyStat> = emptyList(),
+    val reviewDueOrdinals: Map<Long, Set<Int>> = emptyMap(),
+    val loadingBanks: Boolean = true,
+    val catalogWarning: String? = null,
     val importing: Boolean = false,
     val message: String? = null,
     val isErrorMessage: Boolean = false,
@@ -91,10 +100,12 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<QuizUiState> = _uiState.asStateFlow()
 
     private var timerJob: Job? = null
+    private var bootstrapping = true
 
     init {
         viewModelScope.launch {
             seedExampleBankIfNeeded()
+            bootstrapping = false
             refreshAllData()
         }
     }
@@ -167,6 +178,11 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                 bankFavorites = if (snapshot.second.third != null) snapshot.third.third else it.bankFavorites
             )
         }
+    }
+
+    /** Re-read persisted data when the activity returns from the background. */
+    fun refreshFromDisk() {
+        if (!bootstrapping) viewModelScope.launch { refreshAllData() }
     }
 
     fun selectTab(tab: HomeTab) {
@@ -272,6 +288,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                 QuestionFilter.UNANSWERED -> state.bankAnswers[index] == null
                 QuestionFilter.WRONG -> state.bankAnswers[index]?.correct == false
                 QuestionFilter.FAVORITES -> index in state.bankFavorites
+                QuestionFilter.DUE -> index in state.reviewDueOrdinals[state.selectedBank?.id].orEmpty()
             }
             topicOk && filterOk
         }.map { SessionQuestion(it.index, it.value) }
@@ -464,7 +481,10 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
             }
             state.copy(
                 activeSession = session.copy(
-                    draftSelections = session.draftSelections + (item.ordinal to optionIndex)
+                    draftSelections = session.draftSelections + (item.ordinal to optionIndex),
+                    selectionSeconds = session.selectionSeconds + (
+                        item.ordinal to ((System.currentTimeMillis() - session.questionBeganAt) / 1000L).toInt().coerceIn(0, 36000)
+                    )
                 )
             )
         }
@@ -474,7 +494,10 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         val session = _uiState.value.activeSession ?: return
         val item = session.questions.getOrNull(session.position) ?: return
         val selected = session.draftSelections[item.ordinal] ?: return
+        if (item.ordinal in session.confirmedOrdinals) return
         val isCorrect = selected == item.question.answer
+        val answeredAt = System.currentTimeMillis()
+        val elapsed = ((answeredAt - session.questionBeganAt) / 1000L).toInt().coerceIn(0, 36000)
 
         // Confirma visualmente de imediato para evitar que um avanço rápido de tela
         // deixe a última resposta fora do resumo enquanto o SQLite é atualizado.
@@ -486,8 +509,10 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                store.record(session.bankId, item.ordinal, selected, isCorrect)
+            withContext(NonCancellable + Dispatchers.IO) {
+                // Exit/back must not cancel an already confirmed SQLite write.
+                store.record(session.bankId, item.ordinal, selected, isCorrect,
+                    elapsedSeconds = elapsed, mode = session.mode.name, answeredAt = answeredAt)
             }
             refreshAllData()
         }
@@ -497,7 +522,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { state ->
             val session = state.activeSession ?: return@update state
             val bounded = newPosition.coerceIn(0, (session.questions.size - 1).coerceAtLeast(0))
-            state.copy(activeSession = session.copy(position = bounded))
+            state.copy(activeSession = session.copy(position = bounded, questionBeganAt = System.currentTimeMillis()))
         }
     }
 
@@ -505,7 +530,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         val session = _uiState.value.activeSession ?: return
         stopTimer()
         viewModelScope.launch {
-            val summary = withContext(Dispatchers.IO) {
+            val summary = withContext(NonCancellable + Dispatchers.IO) {
                 var correct = 0
                 var wrong = 0
                 var unanswered = 0
@@ -523,7 +548,9 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                         if (isCorrect) correct++ else wrong++
                         sessionAnswersMap[idx] = SavedAnswer(chosen, isCorrect)
                         if (session.mode == StudyMode.TIMED_EXAM) {
-                            store.record(session.bankId, sq.ordinal, chosen, isCorrect)
+                            store.record(session.bankId, sq.ordinal, chosen, isCorrect,
+                                elapsedSeconds = session.selectionSeconds[sq.ordinal] ?: 0,
+                                mode = session.mode.name)
                         }
                     } else {
                         unanswered++
@@ -703,7 +730,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                     refreshAllData()
                     _uiState.update {
                         it.copy(
-                            message = "Backup restaurado: ${result.banksImported} banco(s), ${result.questionsImported} questões, ${result.answersRestored} respostas e ${result.favoritesRestored} favoritos.",
+                            message = "Backup: ${result.banksImported} banco(s) importado(s), ${result.banksMerged} mesclado(s), ${result.answersRestored} respostas e ${result.attemptsRestored} tentativas restauradas.",
                             isErrorMessage = false
                         )
                     }
@@ -760,7 +787,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                 refreshAllData()
                 _uiState.update {
                     it.copy(
-                        message = "Backup restaurado: ${result.banksImported} banco(s), ${result.questionsImported} questões, ${result.answersRestored} respostas, ${result.favoritesRestored} favoritos.",
+                        message = "Backup: ${result.banksImported} banco(s) importado(s), ${result.banksMerged} mesclado(s), ${result.answersRestored} respostas e ${result.attemptsRestored} tentativas restauradas.",
                         isErrorMessage = false
                     )
                 }
