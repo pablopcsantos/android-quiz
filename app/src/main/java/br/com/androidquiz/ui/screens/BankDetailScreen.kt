@@ -29,6 +29,7 @@ import br.com.androidquiz.QuizUiState
 import br.com.androidquiz.SessionQuestion
 import br.com.androidquiz.StudyMode
 import br.com.androidquiz.ui.theme.JetBrainsMono
+import br.com.androidquiz.ui.i18n.Text
 import br.com.androidquiz.ui.theme.QuizSemanticColors
 import kotlin.math.ceil
 
