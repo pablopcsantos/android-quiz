@@ -530,8 +530,21 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
         integrityPrefs.edit().putInt("last_known_bank_count", banks().size).apply()
     }
 
-    fun unexpectedlyEmptyCatalog(): Boolean =
-        integrityPrefs.getInt("last_known_bank_count", 0) > 0 && banks().isEmpty()
+    fun catalogIntegrityWarning(): String? {
+        val actual = banks().size
+        val expected = integrityPrefs.getInt("last_known_bank_count", -1)
+        if (expected < 0 || actual > expected) {
+            // First run after upgrading older installations: establish a baseline
+            // without modifying the database or any user questions.
+            integrityPrefs.edit().putInt("last_known_bank_count", actual).apply()
+            return null
+        }
+        return if (actual < expected) {
+            "O catálogo local contém $actual banco(s), mas havia $expected na última contagem registrada. " +
+                "O botão Voltar não exclui bancos. Não desinstale nem limpe os dados. " +
+                "Verifique a instalação e um backup JSON antes de prosseguir."
+        } else null
+    }
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE banks(id INTEGER PRIMARY KEY, name TEXT NOT NULL, created_at INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE questions(bank_id INTEGER NOT NULL, ordinal INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(bank_id, ordinal), FOREIGN KEY(bank_id) REFERENCES banks(id))")
