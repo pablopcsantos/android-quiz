@@ -6,6 +6,12 @@
 
 > **Offline-first principle:** no account, login, remote server, synchronization, or Internet connection is required for studying. The APK includes **one HRPP 2024 demonstration bank** that loads on first launch if the library is empty. **All other question banks are supplied and imported by the user** from local files. The app does not automatically search for or download question banks.
 
+## App name and existing user data
+
+The public app name is **PocketQuiz**. To preserve upgrades and locally stored banks, the internal Android application ID remains `br.com.androidquiz`; the Kotlin packages, SQLite database `android_quiz.db`, and legacy backup marker `android_quiz_backup_v1` are intentionally unchanged. These internal identifiers are **not the public branding**. New backup filenames use the `pocketquiz-backup-` prefix.
+
+**Before updating an APK**, export a JSON backup. A valid in-place update requires the **same signing certificate**, even when the application ID is unchanged. See [signing and data protection](docs/ASSINATURA-E-DADOS.md).
+
 ## Implemented features
 
 | Area | Available functionality |
