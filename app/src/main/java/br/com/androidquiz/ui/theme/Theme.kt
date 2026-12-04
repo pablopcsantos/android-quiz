@@ -174,7 +174,7 @@ private val AppShapes = Shapes(
 )
 
 @Composable
-fun AndroidQuizTheme(
+fun PocketQuizTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
