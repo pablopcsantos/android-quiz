@@ -698,6 +698,14 @@ class QuizStore(context: Context) : SQLiteOpenHelper(context, "android_quiz.db",
         return result
     }
 
+    /** Latest completed answer by time; legacy saved answers may have no attempts. */
+    fun lastAnsweredOrdinal(bankId: Long): Int? =
+        readableDatabase.rawQuery(
+            "SELECT ordinal FROM answer_attempts WHERE bank_id=? " +
+                "ORDER BY answered_at DESC, rowid DESC LIMIT 1",
+            arrayOf(bankId.toString())
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else null }
+
     fun record(
         bankId: Long, ordinal: Int, selected: Int, correct: Boolean,
         elapsedSeconds: Int = 0, mode: String = "STUDY",
