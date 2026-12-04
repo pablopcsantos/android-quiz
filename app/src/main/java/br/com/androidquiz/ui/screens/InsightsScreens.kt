@@ -124,7 +124,7 @@ fun StatsScreen(
         }
 
         item {
-            Text("Desempenho por especialidade", style = MaterialTheme.typography.titleMedium)
+            Text("Desempenho por assunto", style = MaterialTheme.typography.titleMedium)
         }
 
         if (state.specialtyStats.isEmpty()) {
@@ -132,7 +132,7 @@ fun StatsScreen(
                 EmptyPlaceholderCard(
                     icon = Icons.Filled.BarChart,
                     title = "Sem estatísticas disponíveis",
-                    subtitle = "Importe um banco e responda questões para acompanhar sua evolução por especialidade."
+                    subtitle = "Importe um banco e responda questões para acompanhar sua evolução por assunto."
                 )
             }
         } else {
@@ -202,6 +202,54 @@ fun StatsScreen(
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        if (state.dailyHistory.isNotEmpty()) {
+            item {
+                Text("Evolução de estudo por dia", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Histórico de tentativas a partir desta versão. Cada resposta confirmada conta como uma tentativa.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            items(state.dailyHistory.take(14), key = { "day_${it.day}" }) { day ->
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(day.day, fontWeight = FontWeight.SemiBold)
+                        Text("${day.attempts} respostas · ${day.correct} acertos · ${day.accuracyPercent}% · tempo médio ${day.averageSeconds}s")
+                        LinearProgressIndicator(
+                            progress = { day.accuracyPercent / 100f },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        }
+
+        if (state.topicHistory.isNotEmpty()) {
+            item {
+                Text("Tentativas e tempo por assunto", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Inclui todas as tentativas, não apenas a resposta mais recente da questão.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            items(state.topicHistory.take(20), key = { "attempt_topic_${it.subject}" }) { topic ->
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(topic.subject, fontWeight = FontWeight.SemiBold)
+                        Text("${topic.attempts} tentativas · ${topic.accuracyPercent}% acertos · ${topic.averageSeconds}s/questão")
                     }
                 }
             }
