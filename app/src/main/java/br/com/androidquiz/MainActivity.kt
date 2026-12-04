@@ -263,7 +263,6 @@ private fun AndroidQuizApp(viewModel: QuizViewModel = viewModel()) {
                                     arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")
                                 )
                             },
-                            onImportBundledBank = { viewModel.importBundledBank(it) },
                             onImportPastedJson = { name, json, onSuccess, onError ->
                                 viewModel.importFromJsonText(name, json, onSuccess, onError)
                             },
