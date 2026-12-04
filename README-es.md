@@ -120,7 +120,7 @@ El destino de los archivos se selecciona con el selector de documentos Android. 
 2. Sincroniza Gradle; la instalación de dependencias/SDK puede requerir Internet **durante el desarrollo**.
 3. Ejecuta la configuración `app` en un emulador/dispositivo o genera el APK de depuración.
 4. Con Gradle instalado, utiliza `gradle :app:testDebugUnitTest :app:assembleDebug`. En Linux/macOS también puedes usar `./gradlew :app:testDebugUnitTest :app:assembleDebug`.
-5. Tras compilar correctamente, el APK de depuración estará en `app/build/outputs/apk/debug/app-debug.apk`. [GitHub Actions](https://github.com/pablopcsantos/android-quiz/actions/workflows/android.yml) también puede ejecutar pruebas y publicar el APK como artefacto.
+5. Tras compilar correctamente, el APK de depuración estará en `app/build/outputs/apk/debug/app-debug.apk`. [GitHub Actions](https://github.com/pablopcsantos/pocket-quiz-app/actions/workflows/android.yml) también puede ejecutar pruebas y publicar el APK como artefacto.
 
 La firma de depuración utiliza el mecanismo estándar de Android; no se debe subir ningún archivo `debug.keystore`.
 
