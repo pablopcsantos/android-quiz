@@ -104,9 +104,25 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch {
-            seedExampleBankIfNeeded()
-            bootstrapping = false
-            refreshAllData()
+            try {
+                seedExampleBankIfNeeded()
+                bootstrapping = false
+                refreshAllData()
+            } catch (error: Exception) {
+                bootstrapping = false
+                showLocalStorageError(error)
+            }
+        }
+    }
+
+    private fun showLocalStorageError(error: Exception) {
+        android.util.Log.e("AndroidQuiz", "Erro ao consultar SQLite local", error)
+        _uiState.update {
+            it.copy(
+                loadingBanks = false,
+                catalogWarning = "Não foi possível carregar os bancos do armazenamento local. " +
+                    "Não desinstale o aplicativo nem limpe seus dados. Abra novamente e procure um backup antes de qualquer reinstalação."
+            )
         }
     }
 
@@ -209,7 +225,10 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Re-read persisted data when the activity returns from the background. */
     fun refreshFromDisk() {
-        if (!bootstrapping) viewModelScope.launch { refreshAllData() }
+        if (!bootstrapping) viewModelScope.launch {
+            try { refreshAllData() }
+            catch (error: Exception) { showLocalStorageError(error) }
+        }
     }
 
     fun selectTab(tab: HomeTab) {
