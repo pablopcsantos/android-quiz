@@ -1,0 +1,123 @@
+name: PocketQuiz Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.metadata.outputs.tag }}
+      commit: ${{ steps.metadata.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+      - run: |
+          git merge-base --is-ancestor HEAD origin/main
+          ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
+      - id: metadata
+        run: |
+          cd app/build/outputs/apk/release
+          version=$(jq -er '.elements | select(length == 1) | .[0].versionName' output-metadata.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "$tag"; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-input
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: distribution
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.build.outputs.tag }}
+      COMMIT: ${{ needs.build.outputs.commit }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: unsigned-input
+          path: input
+      - name: Install Android build tools
+        run: sdkmanager 'build-tools;36.0.0'
+      - name: Sign and verify distribution APK
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+          EXPECTED: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
+          TEST_CERT: ${{ vars.ANDROID_STABLE_CERT_SHA256 }}
+        run: |
+          : "${KEYSTORE:?Missing ANDROID_RELEASE_KEYSTORE_BASE64}" "${STORE_PASS:?Missing ANDROID_RELEASE_KEYSTORE_PASSWORD}"
+          : "${KEY_ALIAS:?Missing ANDROID_RELEASE_KEY_ALIAS}" "${KEY_PASS:?Missing ANDROID_RELEASE_KEY_PASSWORD}" "${EXPECTED:?Missing ANDROID_RELEASE_CERT_SHA256}"
+          cert=${EXPECTED//:/}
+          testcert=${TEST_CERT//:/}
+          [[ "$cert" =~ ^[a-fA-F0-9]{64}$ && "${cert,,}" != "${testcert,,}" ]]
+          umask 077
+          key="$RUNNER_TEMP/distribution.jks"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 -d > "$key"
+          unset KEYSTORE
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          apk="PocketQuiz-${TAG#v}.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out "$apk" input/app-release-unsigned.apk
+          bash .github/scripts/verify-cert.sh "$apk" "$cert"
+          "$tools/aapt" dump badging "$apk" > badging.txt
+          grep -F "package: name='br.com.pocketquiz'" badging.txt
+          grep -F "versionName='${TAG#v}'" badging.txt
+          code=$(sed -nE "s/^package: .*versionCode='([0-9]+)'.*/\1/p" badging.txt)
+          [[ "$code" =~ ^[1-9][0-9]*$ ]]
+          if grep -q '^application-debuggable' badging.txt; then exit 1; fi
+          sha256sum "$apk" > checksum.txt
+          printf 'PocketQuiz %s para Android (código de versão %s).\n\n' "${TAG#v}" "$code" > notes.md
+          printf 'Commit: `%s`\n\nSHA-256 do APK: `%s`\n\nSHA-256 do certificado: `%s`\n' "$COMMIT" "$(cut -d' ' -f1 checksum.txt)" "${cert,,}" >> notes.md
+          if [[ "$TAG" == v0.1.0 ]]; then
+            printf '\nEsta versão inclui correções na importação de bancos, restauração de backups antigos e rótulos de acessibilidade.\n' >> notes.md
+          fi
+      - name: Create draft, verify download and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="PocketQuiz-${TAG#v}.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Já existe release ou rascunho para $TAG. Confira antes de retomar."
+            exit 1
+          fi
+          if ! gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            gh api -X POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$COMMIT"
+          fi
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$COMMIT"
+          gh release create "$TAG" "$apk" --verify-tag --draft --title "PocketQuiz ${TAG#v}" --notes-file notes.md
+          gh release download "$TAG" --pattern "$apk" --dir downloaded
+          (cd downloaded && sha256sum -c ../checksum.txt)
+          gh release edit "$TAG" --draft=false
+          gh release download "$TAG" --pattern "$apk" --dir published
+          (cd published && sha256sum -c ../checksum.txt)

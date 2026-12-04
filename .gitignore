@@ -7,3 +7,9 @@ local.properties
 *.apk
 *.aab
 .DS_Store
+
+# Private Android signing keys
+*.jks
+*.keystore
+*.p12
+*.pfx
