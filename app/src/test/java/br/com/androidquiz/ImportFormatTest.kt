@@ -23,6 +23,12 @@ class ImportFormatTest {
             QuestionParser.parse("""[{"pergunta":"P","opcoes":["A","B"],"gabarito":"D"}]""")
         }
     }
+    @Test fun emptyOptionDoesNotShiftAnswerKey() {
+        assertThrows(BankFormatException::class.java) {
+            QuestionParser.parse("""[{"pergunta":"P","opcoes":["A","","C"],"gabarito":"Opção B"}]""")
+        }
+    }
+
     @Test fun userImportSampleParsesCleanly() {
         val file = listOf(
             File("samples/exemplo-ficticio.json"),
