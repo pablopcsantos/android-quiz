@@ -309,6 +309,8 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
 
     fun filteredCandidates(state: QuizUiState = _uiState.value): List<SessionQuestion> {
         return state.bankQuestions.withIndex().filter { (index, q) ->
+            // Annulled items remain in the bank but are not graded in sessions.
+            if (q.annulled) return@filter false
             val topicOk = state.selectedTopic == "Todos" || state.selectedTopic in q.subjects
             val filterOk = when (state.questionFilter) {
                 QuestionFilter.ALL -> true
