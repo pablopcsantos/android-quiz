@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Base64
+import java.util.UUID
 
 data class QuizQuestion(
     val number: Int,
@@ -16,8 +17,10 @@ data class QuizQuestion(
     val answer: Int,
     val explanation: String,
     val images: List<String>,
+    val id: String = QuestionIdentity.forContent(title, options),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
+        put("id", id)
         put("numero", number)
         put("pergunta", title)
         put("temas", JSONArray(subjects))
@@ -28,6 +31,7 @@ data class QuizQuestion(
     }
 
     fun toPortableJson(): JSONObject = JSONObject().apply {
+        put("id", id)
         put("numero", number)
         put("pergunta", title)
         put("temas", JSONArray(subjects))
@@ -46,7 +50,8 @@ data class QuizQuestion(
             options = obj.getJSONArray("opcoes").let { a -> (0 until a.length()).map(a::getString) },
             answer = obj.getInt("gabarito"),
             explanation = QuestionCommentCodec.read(obj),
-            images = obj.optJSONArray("imagens")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty()
+            images = obj.optJSONArray("imagens")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty(),
+            id = QuestionIdentity.fromImport(obj.optString("id"), obj.getString("pergunta"), obj.getJSONArray("opcoes").let { a -> (0 until a.length()).map(a::getString) })
         )
     }
 }
@@ -240,7 +245,8 @@ object QuestionParser {
                     } catch (e: BankFormatException) {
                         throw BankFormatException("Questão ${i + 1}: ${e.message}")
                     },
-                    images = images
+                    images = images,
+                    id = QuestionIdentity.fromImport(obj.optString("id"), prompt, options)
                 )
             )
         }
