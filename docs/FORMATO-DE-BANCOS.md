@@ -50,7 +50,7 @@ Campos aceitos como entrada: `comentario`, `comentário`, `comentarios`, `coment
 
 Para importar bancos antigos, objetos como `{"texto":"Análise","autor":"Professor A"}` são convertidos para um só comentário com atribuição no texto. Listas históricas de comentários também são consolidadas em **um único campo textual**; campos de explicação e comentário simultâneos e distintos são concatenados, evitando perda de informação na migração. Bancos novos **não devem usar listas**.
 
-O campo é apresentado **após a confirmação da resposta**, ou **na revisão de simulados após sua entrega**. Questões sem comentário não mostram uma seção vazia. O texto é preservado em SQLite, exportação JSON e backups.
+O campo é apresentado **após a confirmação da resposta**, ou **na revisão de simulados após sua entrega**. Questões sem comentário não mostram uma seção vazia. **Se a prova não tiver comentário de origem, utilize `"comentario": ""`; não produza explicações clínicas automaticamente nem adicione notas sobre o gabarito neste campo.** O valor vazio é válido no importador, no armazenamento e na exportação.
 
 ## Identidade estável e questões anuladas
 
@@ -71,7 +71,7 @@ Para bancos novos, recomenda-se um campo `id` único por questão, estável entr
 
 Se `id` estiver ausente, o app calcula uma identidade determinística a partir do enunciado e das alternativas, independentemente da ordem das questões e de futuras correções do gabarito. Uma alteração do enunciado ou das alternativas pode mudar a identidade; para correções editoriais com preservação de progresso, mantenha explicitamente o mesmo `id` somente quando se tratar da **mesma questão**.
 
-**Questões anuladas:** use `"anulada": true` e `"gabarito": "ANULADA"`, sem inventar uma alternativa correta. O app preserva o conteúdo para auditoria e exportação, mas exclui questões anuladas das sessões pontuadas e das estatísticas por assunto. O campo `comentario` permanece opcional e único.
+**Questões anuladas:** use `"anulada": true` e `"gabarito": "ANULADA"`, sem inventar uma alternativa correta. **Nunca retire essas questões do banco.** O app as apresenta com a identificação **Anulada** na exploração e na consulta da questão; elas ficam fora das sessões pontuadas e das estatísticas de desempenho. O campo `comentario` permanece opcional e único.
 
 ## Backup e histórico de tentativas
 
@@ -99,3 +99,7 @@ Importe apenas bancos cuja utilização seja permitida. **A presença de um arqu
 A seção **Configurações → Backup e exportação** cria um objeto JSON identificado por `"format": "pocketquiz_backup_v1"`, com bancos, questões, respostas, favoritos, tentativas, revisões e sessões. A exportação somente de questões produz um array JSON importável.
 
 O código do app não solicita permissão `INTERNET` e não baixa imagens nem arquivos de questões. O usuário precisa verificar os direitos de uso de conteúdo obtido na Internet.
+
+## Criar um banco a partir de prova e gabarito
+
+Use o [prompt público de extração, conferência e validação](PROMPT-CRIAR-BANCOS-DE-QUESTOES.md) com uma IA e forneça as versões corretas do caderno e do gabarito definitivo. O prompt exige preservar todas as questões, inclusive anuladas, e deixar comentários sem fonte em branco.
