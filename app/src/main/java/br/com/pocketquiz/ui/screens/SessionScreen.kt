@@ -204,6 +204,20 @@ fun SessionScreen(
                     fontFamily = JetBrainsMono,
                     color = MaterialTheme.colorScheme.primary
                 )
+                if (question.annulled) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.testTag("annulled_question_tag")
+                    ) {
+                        Text(
+                            "Anulada",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
                 IconButton(
                     onClick = { onToggleFavorite(item.ordinal) },
                     modifier = Modifier.testTag("session_favorite_button")
