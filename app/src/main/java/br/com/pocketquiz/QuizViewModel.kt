@@ -28,7 +28,8 @@ enum class QuestionFilter(val label: String) {
     UNANSWERED("Não respondidas"),
     WRONG("Erradas"),
     FAVORITES("Favoritas"),
-    DUE("Revisões de hoje")
+    DUE("Revisões de hoje"),
+    ANNULLED("Anuladas")
 }
 
 data class SessionQuestion(val ordinal: Int, val question: QuizQuestion)
@@ -351,19 +352,27 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(bankBrowserPage = page.coerceAtLeast(0)) }
     }
 
-    fun filteredCandidates(state: QuizUiState = _uiState.value): List<SessionQuestion> {
+    /** Explore all items, including cancelled ones, so their full text remains accessible. */
+    fun browseCandidates(state: QuizUiState = _uiState.value): List<SessionQuestion> =
+        selectCandidates(state, includeAnnulled = true)
+
+    /** Scored sessions never contain annulled items. */
+    fun filteredCandidates(state: QuizUiState = _uiState.value): List<SessionQuestion> =
+        selectCandidates(state, includeAnnulled = false)
+
+    private fun selectCandidates(state: QuizUiState, includeAnnulled: Boolean): List<SessionQuestion> {
         return state.bankQuestions.withIndex().filter { (index, q) ->
-            // Annulled items remain in the bank but are not graded in sessions.
-            if (q.annulled) return@filter false
+            if (q.annulled && !includeAnnulled) return@filter false
             val topicOk = state.selectedTopic == "Todos" ||
                 (state.selectedTopic == "Sem tema" && q.subjects.isEmpty()) ||
                 state.selectedTopic in q.subjects
             val filterOk = when (state.questionFilter) {
                 QuestionFilter.ALL -> true
-                QuestionFilter.UNANSWERED -> state.bankAnswers[index] == null
-                QuestionFilter.WRONG -> state.bankAnswers[index]?.correct == false
+                QuestionFilter.UNANSWERED -> !q.annulled && state.bankAnswers[index] == null
+                QuestionFilter.WRONG -> !q.annulled && state.bankAnswers[index]?.correct == false
                 QuestionFilter.FAVORITES -> index in state.bankFavorites
-                QuestionFilter.DUE -> index in state.reviewDueOrdinals[state.selectedBank?.id].orEmpty()
+                QuestionFilter.DUE -> !q.annulled && index in state.reviewDueOrdinals[state.selectedBank?.id].orEmpty()
+                QuestionFilter.ANNULLED -> q.annulled
             }
             topicOk && filterOk
         }.map { SessionQuestion(it.index, it.value) }
