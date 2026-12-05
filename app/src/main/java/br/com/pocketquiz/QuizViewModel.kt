@@ -67,6 +67,7 @@ data class SessionSummaryState(
 data class QuizUiState(
     val currentTab: HomeTab = HomeTab.BANKS,
     val language: AppLanguage = AppLanguage.PORTUGUESE,
+    val themePreference: ThemePreference = ThemePreference.SYSTEM,
     val currentScreen: AppScreen = AppScreen.HOME,
     val banks: List<QuestionBank> = emptyList(),
     val bankSummaries: Map<Long, BankProgressSummary> = emptyMap(),
@@ -102,7 +103,10 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
     private val store = QuizStore(application.applicationContext)
     private val languagePrefs = application.applicationContext.getSharedPreferences("pocketquiz_preferences", Context.MODE_PRIVATE)
     private val _uiState = MutableStateFlow(
-        QuizUiState(language = AppLanguage.fromCode(languagePrefs.getString("interface_language", "pt")))
+        QuizUiState(
+            language = AppLanguage.fromCode(languagePrefs.getString("interface_language", "pt")),
+            themePreference = ThemePreference.fromCode(languagePrefs.getString("interface_theme", "system"))
+        )
     )
     val uiState: StateFlow<QuizUiState> = _uiState.asStateFlow()
 
@@ -240,6 +244,11 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
             try { refreshAllData() }
             catch (error: Exception) { showLocalStorageError(error) }
         }
+    }
+
+    fun setThemePreference(preference: ThemePreference) {
+        languagePrefs.edit().putString("interface_theme", preference.code).apply()
+        _uiState.update { it.copy(themePreference = preference) }
     }
 
     fun setLanguage(language: AppLanguage) {
