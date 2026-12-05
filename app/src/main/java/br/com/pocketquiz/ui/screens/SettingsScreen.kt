@@ -22,6 +22,7 @@ import br.com.pocketquiz.ui.i18n.uiString
 import br.com.pocketquiz.QuizUiState
 import br.com.pocketquiz.QuestionBank
 import br.com.pocketquiz.AppLanguage
+import br.com.pocketquiz.ThemePreference
 import br.com.pocketquiz.ui.theme.JetBrainsMono
 
 @Composable
@@ -37,6 +38,7 @@ fun SettingsScreen(
     onRenameBank: (QuestionBank, String) -> Unit,
     onDeleteBank: (QuestionBank) -> Unit,
     onLanguageChanged: (AppLanguage) -> Unit,
+    onThemeChanged: (ThemePreference) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showPasteJsonDialog by remember { mutableStateOf(false) }
@@ -61,6 +63,25 @@ fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        Text("Aparência", style = MaterialTheme.typography.titleMedium)
+        Text("Escolha o tema do aplicativo.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ThemePreference.entries.forEach { option ->
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                RadioButton(
+                    selected = state.themePreference == option,
+                    onClick = { onThemeChanged(option) },
+                    modifier = Modifier.testTag("theme_${option.code}")
+                )
+                TextButton(onClick = { onThemeChanged(option) }) {
+                    Text(when (option) {
+                        ThemePreference.SYSTEM -> "Automático (sistema)"
+                        ThemePreference.LIGHT -> "Claro"
+                        ThemePreference.DARK -> "Escuro"
+                    })
+                }
+            }
+        }
+        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
         Text("Idioma", style = MaterialTheme.typography.titleMedium)
         Text(
             "Escolha o idioma da interface. Os enunciados e comentários dos bancos permanecem no idioma original.",
