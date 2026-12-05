@@ -39,6 +39,7 @@ import kotlin.math.ceil
 fun BankDetailScreen(
     state: QuizUiState,
     filteredCandidates: List<SessionQuestion>,
+    sessionCandidateCount: Int,
     onTopicSelected: (String) -> Unit,
     onFilterSelected: (QuestionFilter) -> Unit,
     onShuffleChanged: (Boolean) -> Unit,
@@ -98,7 +99,7 @@ fun BankDetailScreen(
 
                 }
                 Text(
-                    "${state.bankQuestions.size} questões · $correctCount acertos · $wrongCount erros · ${state.bankFavorites.size} favoritas",
+                    "${state.bankQuestions.size} questões · ${state.bankQuestions.count { it.annulled }} anuladas · $correctCount acertos · $wrongCount erros · ${state.bankFavorites.size} favoritas",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -235,7 +236,7 @@ fun BankDetailScreen(
                 Text("Embaralhar questões")
             }
             Text(
-                "${filteredCandidates.size} disponíveis",
+                "$sessionCandidateCount disponíveis",
                 fontFamily = JetBrainsMono,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
@@ -244,7 +245,7 @@ fun BankDetailScreen(
 
         Button(
             onClick = onStartSession,
-            enabled = filteredCandidates.isNotEmpty(),
+            enabled = sessionCandidateCount > 0,
             modifier = Modifier
                 .fillMaxWidth()
                 .minimumInteractiveComponentSize()
@@ -357,6 +358,20 @@ fun BankDetailScreen(
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary
                                 )
+                                if (item.question.annulled) {
+                                    Surface(
+                                        shape = MaterialTheme.shapes.small,
+                                        color = MaterialTheme.colorScheme.surfaceVariant,
+                                        modifier = Modifier.testTag("annulled_question_${item.question.number}")
+                                    ) {
+                                        Text(
+                                            "Anulada",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
                                 val topicText = item.question.subjects.firstOrNull()
                                 if (topicText != null) {
                                     Text(
