@@ -107,7 +107,11 @@ class MainActivity : ComponentActivity() {
             val model: QuizViewModel = viewModel()
             val appState by model.uiState.collectAsStateWithLifecycle()
             CompositionLocalProvider(LocalAppLanguage provides appState.language) {
-                PocketQuizTheme {
+                PocketQuizTheme(darkTheme = when (appState.themePreference) {
+                    ThemePreference.LIGHT -> false
+                    ThemePreference.DARK -> true
+                    ThemePreference.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+                }) {
                     PocketQuizApp(viewModel = model)
                 }
             }
@@ -409,6 +413,7 @@ private fun PocketQuizApp(viewModel: QuizViewModel = viewModel()) {
                             onRenameBank = { bank, newName -> viewModel.renameBank(bank.id, newName) },
                             onDeleteBank = { bank -> viewModel.removeBank(bank) },
                             onLanguageChanged = { viewModel.setLanguage(it) },
+                            onThemeChanged = { viewModel.setThemePreference(it) },
                             onExportSingleBank = { bankId, bankName, includeProgress ->
                                 scope.launch {
                                     val json = viewModel.buildSingleBankJson(bankId, includeProgress)
