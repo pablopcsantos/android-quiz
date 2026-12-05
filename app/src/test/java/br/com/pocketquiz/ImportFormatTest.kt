@@ -41,6 +41,21 @@ class ImportFormatTest {
         }
     }
 
+    @Test fun annulledQuestionAndEmptyCommentSurviveImportAndExport() {
+        val q = QuestionParser.parse(
+            """[{"numero":7,"pergunta":"Enunciado original","opcoes":["Alternativa A","Alternativa B","Alternativa C"],"gabarito":"ANULADA","anulada":true,"comentario":""}]"""
+        ).single()
+        assertTrue(q.annulled)
+        assertEquals(-1, q.answer)
+        assertEquals("", q.explanation)
+        val exported = BackupCodec.encodeQuestionsOnly(listOf(q))
+        val imported = QuestionParser.parse(exported).single()
+        assertTrue(imported.annulled)
+        assertEquals(-1, imported.answer)
+        assertEquals("", imported.explanation)
+        assertEquals(3, imported.options.size)
+    }
+
     @Test fun optionalCommentAndSynonymousFieldNames() {
         val base = """{"pergunta":"Pergunta","opcoes":["A","B"],"gabarito":"A" """
         val absent = QuestionParser.parse("""[{"pergunta":"Pergunta","opcoes":["A","B"],"gabarito":"A"}]""").single()
