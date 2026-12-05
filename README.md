@@ -103,6 +103,8 @@ Para compatibilidade com bancos legados, também são lidos objetos contendo tex
 
 Leia a referência completa em [docs/FORMATO-DE-BANCOS.md](docs/FORMATO-DE-BANCOS.md).
 
+**Criar seu próprio banco com uma IA:** consulte o [prompt público para transcrever uma prova e conferir o gabarito definitivo](docs/PROMPT-CRIAR-BANCOS-DE-QUESTOES.md). As questões anuladas são preservadas e marcadas no aplicativo; comentários não fornecidos permanecem vazios.
+
 ## Estudo, simulados e acompanhamento
 
 Abra um banco, escolha o tema e o filtro de questões, defina a ordem e inicie o estudo ou o **simulado cronometrado**. Ao tocar em **Começar estudo**, o app continua automaticamente na primeira questão ainda não respondida após a última resposta registrada (saltando questões já respondidas e retornando ao início se houver lacunas anteriores). **Quando todas as questões disponíveis na seleção tiverem sido respondidas, o estudo recomeça pela primeira questão.** A função respeita filtros; com embaralhamento ativado, prioriza uma questão não respondida da nova ordem aleatória. Simulados cronometrados sempre começam do início. No estudo, o gabarito e o comentário opcional aparecem após confirmar a alternativa; no simulado, ambos são acessados na revisão posterior à entrega. A área de estatísticas acompanha o desempenho registrado e permite acessar questões por especialidade.
