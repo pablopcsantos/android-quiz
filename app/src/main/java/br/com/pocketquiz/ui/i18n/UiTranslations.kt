@@ -39,6 +39,8 @@ object UiTranslations {
         "Todos" to Pair("All", "Todos"),
         "Todas" to Pair("All", "Todas"),
         "Não respondidas" to Pair("Unanswered", "Sin responder"),
+        "Anulada" to Pair("Annulled", "Anulada"),
+        "Anuladas" to Pair("Annulled", "Anuladas"),
         "Erradas" to Pair("Incorrect", "Incorrectas"),
         "Revisões de hoje" to Pair("Today's reviews", "Revisiones de hoy"),
         "Embaralhar questões" to Pair("Shuffle questions", "Mezclar preguntas"),
