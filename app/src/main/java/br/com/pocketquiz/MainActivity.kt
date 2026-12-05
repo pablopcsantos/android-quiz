@@ -439,11 +439,12 @@ private fun PocketQuizApp(viewModel: QuizViewModel = viewModel()) {
                             state.selectedTopic,
                             state.questionFilter
                         ) {
-                            viewModel.filteredCandidates(state)
+                            viewModel.browseCandidates(state)
                         }
                         BankDetailScreen(
                             state = state,
                             filteredCandidates = candidates,
+                            sessionCandidateCount = candidates.count { !it.question.annulled },
                             onTopicSelected = { viewModel.setTopicFilter(it) },
                             onFilterSelected = { viewModel.setQuestionFilter(it) },
                             onShuffleChanged = { viewModel.setShuffle(it) },
